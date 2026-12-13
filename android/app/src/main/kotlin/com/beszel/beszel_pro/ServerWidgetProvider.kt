@@ -182,6 +182,8 @@ class ServerWidgetProvider : AppWidgetProvider() {
         )
         views.setTextViewText(R.id.widget_updated, if (state.message == null) time else "")
 
+        views.setViewVisibility(R.id.widget_cols, if (state.rows.isEmpty()) View.GONE else View.VISIBLE)
+
         if (state.message != null) {
             views.setViewVisibility(R.id.widget_message, View.VISIBLE)
             views.setTextViewText(R.id.widget_message, state.message)
@@ -195,8 +197,9 @@ class ServerWidgetProvider : AppWidgetProvider() {
         for (row in state.rows.take(MAX_ROWS)) {
             val r = RemoteViews(context.packageName, R.layout.widget_row)
             r.setTextViewText(R.id.row_name, row.name)
-            r.setTextColor(
-                R.id.row_dot,
+            r.setInt(
+                R.id.row_icon,
+                "setColorFilter",
                 when (row.status) {
                     "up" -> COLOR_OK
                     "down" -> COLOR_BAD
@@ -204,9 +207,9 @@ class ServerWidgetProvider : AppWidgetProvider() {
                 }
             )
             val live = row.status == "up"
-            bind(r, R.id.row_cpu, "CPU", row.cpu, live)
-            bind(r, R.id.row_ram, "RAM", row.mem, live)
-            bind(r, R.id.row_disk, "Schijf", row.disk, live)
+            bind(r, R.id.row_cpu, row.cpu, live)
+            bind(r, R.id.row_ram, row.mem, live)
+            bind(r, R.id.row_disk, row.disk, live)
             views.addView(R.id.widget_rows, r)
         }
 
@@ -224,13 +227,13 @@ class ServerWidgetProvider : AppWidgetProvider() {
         manager.updateAppWidget(ids, views)
     }
 
-    private fun bind(r: RemoteViews, viewId: Int, label: String, value: Double?, live: Boolean) {
+    private fun bind(r: RemoteViews, viewId: Int, value: Double?, live: Boolean) {
         if (!live || value == null) {
             r.setTextViewText(viewId, "–")
             r.setTextColor(viewId, COLOR_MUTED)
             return
         }
-        r.setTextViewText(viewId, "$label ${value.toInt()}%")
+        r.setTextViewText(viewId, "${value.toInt()}%")
         r.setTextColor(
             viewId,
             when {

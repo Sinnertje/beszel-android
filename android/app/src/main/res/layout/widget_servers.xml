@@ -37,6 +37,38 @@
     </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/widget_cols"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="2dp">
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <ImageView
+            android:layout_width="46dp"
+            android:layout_height="14dp"
+            android:scaleType="fitEnd"
+            android:src="@drawable/ic_cpu" />
+
+        <ImageView
+            android:layout_width="46dp"
+            android:layout_height="14dp"
+            android:scaleType="fitEnd"
+            android:src="@drawable/ic_ram" />
+
+        <ImageView
+            android:layout_width="46dp"
+            android:layout_height="14dp"
+            android:scaleType="fitEnd"
+            android:src="@drawable/ic_disk" />
+    </LinearLayout>
+
+    <LinearLayout
         android:id="@+id/widget_rows"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
