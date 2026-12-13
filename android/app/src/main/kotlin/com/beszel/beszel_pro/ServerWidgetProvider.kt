@@ -173,6 +173,12 @@ class ServerWidgetProvider : AppWidgetProvider() {
         val views = RemoteViews(context.packageName, R.layout.widget_servers)
         views.removeAllViews(R.id.widget_rows)
 
+        // Background opacity chosen in the widget settings (0 = see-through, 100 = solid).
+        val opacity = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_OPACITY, DEFAULT_OPACITY)
+            .coerceIn(0, 100)
+        views.setInt(R.id.widget_bg_img, "setImageAlpha", opacity * 255 / 100)
+
         val online = state.rows.count { it.status == "up" }
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         views.setTextViewText(R.id.widget_title, if (state.rows.isEmpty()) "Servers" else "Servers · $online/${state.rows.size} online")
@@ -262,7 +268,10 @@ class ServerWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        private const val ACTION_REFRESH = "com.beszel.beszel_pro.WIDGET_REFRESH"
+        const val ACTION_REFRESH = "com.beszel.beszel_pro.WIDGET_REFRESH"
+        const val PREFS_NAME = "beszel_widget_prefs"
+        const val KEY_OPACITY = "opacity"
+        const val DEFAULT_OPACITY = 90
         private const val INTERVAL_MS = 5 * 60 * 1000L
         private const val MAX_ROWS = 10
         private val COLOR_OK = Color.parseColor("#3DDC84")
