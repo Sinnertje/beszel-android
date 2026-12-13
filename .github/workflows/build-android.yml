@@ -40,7 +40,17 @@ jobs:
         continue-on-error: true
 
       - name: Build APKs
-        run: flutter build apk --release --split-per-abi && flutter build apk --release
+        shell: bash
+        run: |
+          set -o pipefail
+          (flutter build apk --release --split-per-abi && flutter build apk --release) 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        shell: bash
+        run: |
+          { grep -nE "^e: |error:|What went wrong|Execution failed|FAILURE|Could not|Unresolved|AAPT|Caused by" -A2 build.log | head -n 40; echo "--- einde log ---"; tail -n 25 build.log; } | head -c 3500 | tr '\n' '|' > err.txt || true
+          echo "::error title=Build log::$(cat err.txt)"
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
