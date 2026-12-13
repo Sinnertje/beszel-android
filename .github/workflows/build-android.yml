@@ -53,3 +53,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: build/app/outputs/flutter-apk/*.apk
+
+      - name: Publish APKs as a release (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Build ${{ github.run_number }}
+          body: Handmatige build. Voor de meeste telefoons is app-arm64-v8a-release.apk de juiste.
+          files: build/app/outputs/flutter-apk/*.apk
