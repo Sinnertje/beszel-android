@@ -31,11 +31,20 @@ android {
         versionName = flutter.versionName
     }
 
+    // A fixed key, so every build can be installed over the previous one
+    // (a fresh debug key per CI run would force an uninstall each time).
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("fixed-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
 }
