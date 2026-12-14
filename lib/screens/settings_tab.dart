@@ -1,0 +1,75 @@
+import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/screens/alerts_screen.dart';
+import 'package:beszel_pro/screens/appearance_screen.dart';
+import 'package:beszel_pro/screens/dashboard_screen.dart';
+import 'package:beszel_pro/screens/user_info_screen.dart';
+import 'package:beszel_pro/widgets/language_menu.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+
+/// Settings tab: the entries that used to live in the account menu.
+class SettingsTab extends StatelessWidget {
+  final List<System> systems;
+
+  const SettingsTab({super.key, required this.systems});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget tile(IconData icon, String title, VoidCallback onTap,
+        {Color? color}) {
+      return Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        elevation: 0,
+        child: ListTile(
+          leading: Icon(icon, color: color ?? scheme.primary),
+          title: Text(title, style: TextStyle(color: color)),
+          trailing: color == null ? const Icon(Icons.chevron_right) : null,
+          onTap: onTap,
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: [
+        tile(
+          Icons.person,
+          tr('menu_user'),
+          () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const UserInfoScreen())),
+        ),
+        tile(
+          Icons.view_quilt,
+          tr('appearance'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const AppearanceScreen(fromSettings: true),
+            ),
+          ),
+        ),
+        tile(
+          Icons.language,
+          tr('menu_language'),
+          () => showLanguageDialog(context),
+        ),
+        tile(
+          Icons.notifications,
+          tr('alerts'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => AlertsScreen(systems: systems)),
+          ),
+        ),
+        const SizedBox(height: 12),
+        tile(
+          Icons.logout,
+          tr('logout'),
+          () => performLogout(context),
+          color: Colors.red,
+        ),
+      ],
+    );
+  }
+}

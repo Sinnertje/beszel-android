@@ -4,10 +4,10 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
-import 'package:beszel_pro/screens/appearance_screen.dart';
+import 'package:beszel_pro/screens/overview_tab.dart';
+import 'package:beszel_pro/screens/settings_tab.dart';
 import 'package:beszel_pro/screens/setup_screen.dart';
 import 'package:beszel_pro/screens/system_detail_screen.dart';
-import 'package:beszel_pro/screens/user_info_screen.dart';
 import 'package:beszel_pro/services/alert_manager.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/biometric_service.dart';
@@ -16,7 +16,6 @@ import 'package:beszel_pro/services/pin_service.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
-import 'package:beszel_pro/widgets/language_menu.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:pocketbase/pocketbase.dart';
@@ -83,6 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   StatusFilter _statusFilter = StatusFilter.all;
   String _query = '';
   bool _searching = false;
+  int _tab = 0; // 0 overview, 1 servers, 2 infrastructure, 3 settings
   Timer? _pollingTimer;
   UnsubscribeFunc? _systemsUnsub;
   UnsubscribeFunc? _alertsUnsub;
@@ -500,9 +500,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
       elevation: 0,
-      color: Theme.of(
-        context,
-      ).colorScheme.primaryContainer.withValues(alpha: 0.35),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -589,156 +586,195 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _onMenu(String value) {
-    switch (value) {
-      case 'user':
-        Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const UserInfoScreen()));
-      case 'theme':
-        final provider = Provider.of<AppProvider>(context, listen: false);
-        provider.toggleTheme(
-          Theme.of(context).brightness != Brightness.dark,
-        );
-      case 'language':
-        showLanguageDialog(context);
-      case 'appearance':
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const AppearanceScreen(fromSettings: true),
+  void _selectTab(int i) {
+    setState(() {
+      _tab = i;
+      if (i != 1) {
+        _searching = false;
+        _query = '';
+      }
+    });
+  }
+
+  Widget _alertsButton() {
+    return Consumer<AlertManager>(
+      builder: (context, alertManager, child) {
+        final count = alertManager.alerts.length + _activeHubAlerts;
+        return IconButton(
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: _activeHubAlerts > 0 ? Text('$_activeHubAlerts') : null,
+            smallSize: 10,
+            child: const Icon(Icons.notifications),
           ),
+          tooltip: tr('alerts'),
+          onPressed: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => AlertsScreen(systems: _systems)),
+            );
+            _fetchActiveHubAlerts();
+          },
         );
-      case 'logout':
-        performLogout(context);
+      },
+    );
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    switch (_tab) {
+      case 0:
+        return AppBar(
+          title: Text(tr('app_title')),
+          actions: [_alertsButton()],
+        );
+      case 1:
+        return AppBar(
+          title: _searching
+              ? TextField(
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: tr('search'),
+                    border: InputBorder.none,
+                  ),
+                  onChanged: (v) => setState(() => _query = v),
+                )
+              : Text(tr('nav_servers')),
+          actions: [
+            IconButton(
+              icon: Icon(_searching ? Icons.close : Icons.search),
+              tooltip: tr('search'),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                if (!_searching) _query = '';
+              }),
+            ),
+            IconButton(
+              icon: const Icon(Icons.sort),
+              tooltip: tr('sort_by'),
+              onPressed: _showSortSheet,
+            ),
+            _alertsButton(),
+          ],
+        );
+      case 2:
+        return AppBar(title: Text(tr('nav_infra')));
+      default:
+        return AppBar(title: Text(tr('nav_settings')));
     }
   }
 
-  PopupMenuItem<String> _menuItem(String value, IconData icon, String label) {
-    return PopupMenuItem<String>(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 12),
-          Text(label),
-        ],
+  Widget _buildInfraPlaceholder() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.insights_outlined,
+              size: 56,
+              color: Theme.of(context).colorScheme.outline,
+            ),
+            const SizedBox(height: 12),
+            Text(tr('infra_soon'), textAlign: TextAlign.center),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildServersList() {
+    return Builder(
+      builder: (context) {
+        final isDetailed = Provider.of<AppProvider>(context).isDetailed;
+        final systems = _visibleSystems;
+        final header = isDetailed ? 1 : 0;
+        if (_systems.isEmpty) {
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              const SizedBox(height: 120),
+              Center(child: Text(tr('no_systems'))),
+            ],
+          );
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.all(8.0),
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: systems.length + header,
+          itemBuilder: (context, index) {
+            if (isDetailed && index == 0) {
+              return _buildSummaryCard(context);
+            }
+            final system = systems[index - header];
+            return SystemCard(
+              system: system,
+              isDetailed: isDetailed,
+              cumulativeTraffic: _cumulativeTraffic[system.id],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildBody() {
+    if (_tab == 3) return SettingsTab(systems: _systems);
+    if (_tab == 2) return _buildInfraPlaceholder();
+    if (_isLoading) return const Center(child: CircularProgressIndicator());
+    if (_isOffline) return _buildOfflineWidget();
+    if (_error != null) return _buildErrorWidget();
+    return RefreshIndicator(
+      onRefresh: _fetchSystems,
+      child: _tab == 0
+          ? OverviewTab(
+              systems: _systems,
+              onTileTap: (status) {
+                setState(() {
+                  _tab = 1;
+                  _statusFilter = switch (status) {
+                    'up' => StatusFilter.up,
+                    'down' => StatusFilter.down,
+                    'paused' => StatusFilter.paused,
+                    _ => StatusFilter.all,
+                  };
+                });
+              },
+            )
+          : _buildServersList(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: _searching
-            ? TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: tr('search'),
-                  border: InputBorder.none,
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              )
-            : Text(tr('dashboard')),
-        actions: [
-          IconButton(
-            icon: Icon(_searching ? Icons.close : Icons.search),
-            tooltip: tr('search'),
-            onPressed: () => setState(() {
-              _searching = !_searching;
-              if (!_searching) _query = '';
-            }),
+      appBar: _buildAppBar(),
+      body: _buildBody(),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: _selectTab,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.space_dashboard_outlined),
+            selectedIcon: const Icon(Icons.space_dashboard),
+            label: tr('nav_overview'),
           ),
-          IconButton(
-            icon: const Icon(Icons.sort),
-            tooltip: tr('sort_by'),
-            onPressed: _showSortSheet,
+          NavigationDestination(
+            icon: const Icon(Icons.dns_outlined),
+            selectedIcon: const Icon(Icons.dns),
+            label: tr('nav_servers'),
           ),
-          Consumer<AlertManager>(
-            builder: (context, alertManager, child) {
-              final count = alertManager.alerts.length + _activeHubAlerts;
-              return IconButton(
-                icon: Badge(
-                  isLabelVisible: count > 0,
-                  label: _activeHubAlerts > 0 ? Text('$_activeHubAlerts') : null,
-                  smallSize: 10,
-                  child: const Icon(Icons.notifications),
-                ),
-                tooltip: tr('alerts'),
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AlertsScreen(systems: _systems),
-                    ),
-                  );
-                  _fetchActiveHubAlerts();
-                },
-              );
-            },
+          NavigationDestination(
+            icon: const Icon(Icons.insights_outlined),
+            selectedIcon: const Icon(Icons.insights),
+            label: tr('nav_infra'),
           ),
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.account_circle),
-            tooltip: 'menu_user'.tr(),
-            onSelected: _onMenu,
-            itemBuilder: (BuildContext context) => [
-              _menuItem('user', Icons.person, 'menu_user'.tr()),
-              _menuItem(
-                'theme',
-                isDark ? Icons.light_mode : Icons.dark_mode,
-                'menu_theme'.tr(),
-              ),
-              _menuItem('appearance', Icons.view_quilt, 'appearance'.tr()),
-              _menuItem('language', Icons.language, 'menu_language'.tr()),
-              const PopupMenuDivider(),
-              _menuItem('logout', Icons.logout, tr('logout')),
-            ],
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: tr('nav_settings'),
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _isOffline
-          ? _buildOfflineWidget()
-          : _error != null
-          ? _buildErrorWidget()
-          : RefreshIndicator(
-              onRefresh: _fetchSystems,
-              child: Builder(
-                builder: (context) {
-                  final isDetailed = Provider.of<AppProvider>(
-                    context,
-                  ).isDetailed;
-                  final systems = _visibleSystems;
-                  final header = isDetailed ? 1 : 0;
-                  if (_systems.isEmpty) {
-                    return ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      children: [
-                        const SizedBox(height: 120),
-                        Center(child: Text(tr('no_systems'))),
-                      ],
-                    );
-                  }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(8.0),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: systems.length + header,
-                    itemBuilder: (context, index) {
-                      if (isDetailed && index == 0) {
-                        return _buildSummaryCard(context);
-                      }
-                      final system = systems[index - header];
-                      return SystemCard(
-                        system: system,
-                        isDetailed: isDetailed,
-                        cumulativeTraffic: _cumulativeTraffic[system.id],
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
     );
   }
 }
@@ -805,7 +841,7 @@ class SystemCard extends StatelessWidget {
       opacity: system.isPaused ? 0.6 : 1,
       child: Card(
         margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-        elevation: 1,
+        elevation: 0,
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: () => _open(context),
