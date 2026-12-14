@@ -260,5 +260,12 @@
   "c_ports": "Ports",
   "c_image": "Image",
   "c_system": "System",
-  "c_full_info": "Full info"
+  "c_full_info": "Full info",
+  "analytics": "Analytics",
+  "avg_cpu": "Avg CPU",
+  "avg_ram": "Avg RAM",
+  "resource_trends": "Resource trends",
+  "network_traffic": "Network traffic",
+  "analytics_servers": "servers · averaged",
+  "analytics_hint": "Pull down to refresh. Paused servers are left out."
 }

@@ -1,5 +1,6 @@
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/screens/analytics_view.dart';
 import 'package:beszel_pro/screens/container_detail_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/screens/system_detail_screen.dart';
@@ -23,6 +24,7 @@ class _InfraTabState extends State<InfraTab> {
   final _api = BeszelApi();
   List<ContainerInfo> _containers = [];
   List<HubAlertEvent> _events = [];
+  int _view = 0; // 0 overview, 1 analytics
 
   List<System> get systems => widget.systems;
 
@@ -68,6 +70,33 @@ class _InfraTabState extends State<InfraTab> {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('tab_overview'))),
+                ButtonSegment(value: 1, label: Text(tr('analytics'))),
+              ],
+              selected: {_view},
+              onSelectionChanged: (v) => setState(() => _view = v.first),
+            ),
+          ),
+        ),
+        Expanded(
+          child: _view == 0
+              ? _overview(context)
+              : AnalyticsView(systems: systems),
+        ),
+      ],
+    );
+  }
+
+  Widget _overview(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final total = systems.length;
     final up = systems.where((s) => s.isUp).length;
