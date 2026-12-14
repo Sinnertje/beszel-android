@@ -99,6 +99,25 @@ class BeszelApi {
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
   }
 
+  /// Containers of all systems (newest report per system only).
+  Future<List<ContainerInfo>> fetchAllContainers() async {
+    final res = await _pb
+        .collection('containers')
+        .getList(
+          page: 1,
+          perPage: 2000,
+          fields:
+              'id,name,image,updatable,ports,cpu,memory,net,health,status,system,updated',
+        );
+    final bySystem = <String, List<ContainerInfo>>{};
+    for (final c in res.items.map(ContainerInfo.fromRecord)) {
+      bySystem.putIfAbsent(c.systemId, () => []).add(c);
+    }
+    return [
+      for (final list in bySystem.values) ..._fresh(list, (c) => c.updated),
+    ];
+  }
+
   Future<List<SystemdService>> fetchServices(String systemId) async {
     final records = await _pb
         .collection('systemd_services')

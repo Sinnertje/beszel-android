@@ -16,6 +16,7 @@ class ContainerInfo {
   final double net; // bytes/s
   final bool updatable;
   final int updated; // unix ms
+  final String systemId;
 
   ContainerInfo({
     required this.id,
@@ -29,6 +30,7 @@ class ContainerInfo {
     required this.net,
     required this.updatable,
     required this.updated,
+    this.systemId = '',
   });
 
   factory ContainerInfo.fromRecord(RecordModel r) => ContainerInfo(
@@ -43,6 +45,7 @@ class ContainerInfo {
     net: toDouble(r.data['net']),
     updatable: r.data['updatable'] == true,
     updated: toInt(r.data['updated']),
+    systemId: r.getStringValue('system'),
   );
 
   bool get isRunning => status.toLowerCase().startsWith('up');

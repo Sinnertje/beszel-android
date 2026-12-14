@@ -1,14 +1,51 @@
+import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/screens/container_detail_screen.dart';
+import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/screens/system_detail_screen.dart';
+import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/utils/format.dart';
+import 'package:beszel_pro/widgets/common.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 /// Infrastructure tab: global health, servers needing attention, top servers.
-class InfraTab extends StatelessWidget {
+class InfraTab extends StatefulWidget {
   final List<System> systems;
 
   const InfraTab({super.key, required this.systems});
+
+  @override
+  State<InfraTab> createState() => _InfraTabState();
+}
+
+class _InfraTabState extends State<InfraTab> {
+  final _api = BeszelApi();
+  List<ContainerInfo> _containers = [];
+  List<HubAlertEvent> _events = [];
+
+  List<System> get systems => widget.systems;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final c = await _api.fetchAllContainers();
+      if (mounted) setState(() => _containers = c);
+    } catch (e) {
+      debugPrint('infra containers: $e');
+    }
+    try {
+      final ev = await _api.fetchAlertHistory(perPage: 5);
+      if (mounted) setState(() => _events = ev);
+    } catch (e) {
+      debugPrint('infra events: $e');
+    }
+  }
 
   /// Reasons why a server needs attention (empty = fine).
   List<String> _problems(System s) {
@@ -43,9 +80,13 @@ class InfraTab extends StatelessWidget {
       if (p.isNotEmpty) attention.add(MapEntry(s, p));
     }
 
-    final active = systems.where((s) => s.isUp).toList()
-      ..sort((a, b) => b.cpuPercent.compareTo(a.cpuPercent));
-    final top = active.take(5).toList();
+    final active = systems.where((s) => s.isUp).toList();
+    List<System> topBy(double Function(System) f) =>
+        ([...active]..sort((a, b) => f(b).compareTo(f(a)))).take(3).toList();
+    final topContainers = ([..._containers.where((c) => c.isRunning)]
+          ..sort((a, b) => b.cpu.compareTo(a.cpu)))
+        .take(5)
+        .toList();
 
     final healthy = total > 0 && attention.isEmpty;
     final healthColor = total == 0
@@ -55,7 +96,9 @@ class InfraTab extends StatelessWidget {
             : (attention.isNotEmpty ? Colors.orange : Colors.green));
     final pct = total == 0 ? 0 : ((up / total) * 100).round();
 
-    return ListView(
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
@@ -136,10 +179,10 @@ class InfraTab extends StatelessWidget {
         else
           for (final e in attention) _attentionTile(context, e.key, e.value),
         if (attention.isNotEmpty) const SizedBox(height: 8),
-        _section(context, tr('infra_top')),
-        if (top.isEmpty)
+        _section(context, tr('infra_top_servers')),
+        if (active.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(left: 4),
+            padding: const EdgeInsets.only(left: 4, bottom: 16),
             child: Text(
               tr('no_systems'),
               style: TextStyle(color: scheme.outline),
@@ -147,14 +190,135 @@ class InfraTab extends StatelessWidget {
           )
         else
           Card(
+            margin: const EdgeInsets.only(bottom: 16),
+            elevation: 0,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _topGroup(context, tr('cpu'), Icons.memory,
+                      topBy((s) => s.cpuPercent), (s) => s.cpuPercent),
+                  const Divider(height: 24),
+                  _topGroup(context, tr('ram'), Icons.storage,
+                      topBy((s) => s.memoryPercent), (s) => s.memoryPercent),
+                  const Divider(height: 24),
+                  _topGroup(context, tr('disk'), Icons.disc_full,
+                      topBy((s) => s.diskPercent), (s) => s.diskPercent),
+                ],
+              ),
+            ),
+          ),
+        _section(context, tr('infra_top_containers')),
+        if (topContainers.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 16),
+            child: Text(
+              tr('infra_containers_none'),
+              style: TextStyle(color: scheme.outline),
+            ),
+          )
+        else
+          Card(
+            margin: const EdgeInsets.only(bottom: 16),
             elevation: 0,
             child: Column(
-              children: [
-                for (final s in top) _topRow(context, s),
-              ],
+              children: [for (final c in topContainers) _containerRow(context, c)],
+            ),
+          ),
+        _section(context, tr('infra_events')),
+        if (_events.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              tr('infra_events_none'),
+              style: TextStyle(color: scheme.outline),
+            ),
+          )
+        else
+          Card(
+            elevation: 0,
+            child: Column(
+              children: [for (final e in _events) _eventRow(context, e)],
             ),
           ),
       ],
+      ),
+    );
+  }
+
+  Widget _topGroup(
+    BuildContext context,
+    String title,
+    IconData icon,
+    List<System> list,
+    double Function(System) value,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, size: 16, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 8),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        for (final s in list) _topRow(context, s, value(s)),
+      ],
+    );
+  }
+
+  Widget _containerRow(BuildContext context, ContainerInfo c) {
+    final scheme = Theme.of(context).colorScheme;
+    System? system;
+    for (final s in systems) {
+      if (s.id == c.systemId) system = s;
+    }
+    return ListTile(
+      leading: Icon(Icons.inventory_2_outlined, color: scheme.primary),
+      title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text('${system?.name ?? '-'} · ${c.status}'),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Pill(text: 'CPU ${formatPercent(c.cpu)}', color: Colors.blue),
+          const SizedBox(height: 4),
+          Pill(text: 'RAM ${formatMB(c.memory)}', color: Colors.orange),
+        ],
+      ),
+      onTap: system == null
+          ? null
+          : () {
+              final sys = system!;
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      ContainerDetailScreen(system: sys, container: c),
+                ),
+              );
+            },
+    );
+  }
+
+  Widget _eventRow(BuildContext context, HubAlertEvent e) {
+    final scheme = Theme.of(context).colorScheme;
+    final date = e.created == null
+        ? ''
+        : DateFormat('dd-MM HH:mm').format(e.created!.toLocal());
+    return ListTile(
+      leading: Icon(
+        e.isActive ? Icons.warning_amber_rounded : Icons.check_circle_outline,
+        color: e.isActive ? Colors.red : Colors.green,
+      ),
+      title: Text(e.systemName.isEmpty ? '-' : e.systemName),
+      subtitle: Text(
+        '${describeHubAlert(e)}\n$date',
+        style: TextStyle(color: scheme.outline),
+      ),
+      isThreeLine: true,
     );
   }
 
@@ -214,8 +378,8 @@ class InfraTab extends StatelessWidget {
     );
   }
 
-  Widget _topRow(BuildContext context, System s) {
-    final color = usageColor(s.cpuPercent);
+  Widget _topRow(BuildContext context, System s, double percent) {
+    final color = usageColor(percent);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: () => Navigator.of(context).push(
@@ -235,7 +399,7 @@ class InfraTab extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${s.cpuPercent.toStringAsFixed(1)}%',
+                  '${percent.toStringAsFixed(1)}%',
                   style: TextStyle(fontWeight: FontWeight.bold, color: color),
                 ),
               ],
@@ -244,7 +408,7 @@ class InfraTab extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
-                value: (s.cpuPercent / 100).clamp(0.0, 1.0),
+                value: (percent / 100).clamp(0.0, 1.0),
                 minHeight: 6,
                 color: color,
                 backgroundColor: Theme.of(context).colorScheme.outlineVariant,

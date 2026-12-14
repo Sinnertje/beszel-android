@@ -4,10 +4,12 @@ import 'dart:math' as math;
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/stats.dart';
 import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/screens/container_detail_screen.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
+import 'package:beszel_pro/widgets/ring_gauge.dart';
 import 'package:beszel_pro/widgets/time_series_chart.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +56,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   List<ContainerInfo> _containers = [];
   List<SystemdService> _services = [];
   List<SmartDevice> _smart = [];
+  List<double?> _weekCpu = [];
 
   bool _initialLoading = true;
   bool _historyLoading = false;
@@ -97,6 +100,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
       _loadContainers(),
       _loadServices(),
       _loadSmart(),
+      _loadWeekCpu(),
     ]);
     if (mounted) setState(() => _initialLoading = false);
     _applyRange();
@@ -145,6 +149,31 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
       if (mounted) setState(() => _smart = s);
     } catch (e) {
       debugPrint('smart: $e');
+    }
+  }
+
+  /// Average CPU per day for the last 7 days (oldest first, null = no data).
+  Future<void> _loadWeekCpu() async {
+    try {
+      final points = await _api.fetchStats(_system.id, ChartRange.week);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final sums = List<double>.filled(7, 0);
+      final counts = List<int>.filled(7, 0);
+      for (final p in points) {
+        final t = p.time.toLocal();
+        final day = DateTime(t.year, t.month, t.day);
+        final back = today.difference(day).inDays;
+        if (back < 0 || back > 6) continue;
+        sums[6 - back] += p.cpu;
+        counts[6 - back]++;
+      }
+      final out = <double?>[
+        for (var i = 0; i < 7; i++) counts[i] == 0 ? null : sums[i] / counts[i],
+      ];
+      if (mounted) setState(() => _weekCpu = out);
+    } catch (e) {
+      debugPrint('week cpu: $e');
     }
   }
 
@@ -487,6 +516,127 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
     );
   }
 
+  Widget _ringWithDetail(Widget ring, String? detail) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ring,
+        if (detail != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              detail,
+              style: TextStyle(
+                fontSize: 10,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _infoTile(IconData icon, String title, String value, String sub) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: scheme.primary),
+                const SizedBox(width: 6),
+                Text(
+                  title.toUpperCase(),
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 0.6,
+                    color: scheme.outline,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 2),
+            Text(sub, style: TextStyle(fontSize: 11, color: scheme.outline)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _weekCpuCard() {
+    final scheme = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final values = _weekCpu.whereType<double>();
+    final avg = values.isEmpty
+        ? 0.0
+        : values.reduce((a, b) => a + b) / values.length;
+    final peak = values.isEmpty ? 1.0 : values.reduce(math.max);
+    final scale = peak < 5 ? 5.0 : peak;
+    const barArea = 90.0;
+    return SectionCard(
+      title: tr('cpu_avg_7d'),
+      icon: Icons.bar_chart,
+      subtitle: _pct(avg),
+      child: SizedBox(
+        height: barArea + 40,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            for (var i = 0; i < _weekCpu.length; i++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        _weekCpu[i] == null ? '' : _pct(_weekCpu[i]!),
+                        style: const TextStyle(fontSize: 10),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: _weekCpu[i] == null
+                            ? 4.0
+                            : math.max(4.0, barArea * (_weekCpu[i]! / scale)),
+                        decoration: BoxDecoration(
+                          color: _weekCpu[i] == null
+                              ? scheme.outlineVariant
+                              : usageColor(_weekCpu[i]),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        DateFormat.E().format(
+                          now.subtract(Duration(days: 6 - i)),
+                        ),
+                        style: TextStyle(fontSize: 10, color: scheme.outline),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ------------------------------------------------------------ overview
 
   List<Widget> _overview() {
@@ -530,24 +680,45 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
         icon: Icons.speed,
         child: Column(
           children: [
-            UsageBar(label: 'CPU', percent: s.cpuPercent, icon: Icons.memory),
-            const SizedBox(height: 10),
-            UsageBar(
-              label: tr('ram'),
-              percent: s.memoryPercent,
-              icon: Icons.storage,
-              detail: latest != null && latest.memTotal > 0
-                  ? '${formatGB(latest.memUsed)} / ${formatGB(latest.memTotal)}'
-                  : null,
-            ),
-            const SizedBox(height: 10),
-            UsageBar(
-              label: s.rootDiskName ?? tr('disk'),
-              percent: s.diskPercent,
-              icon: Icons.disc_full,
-              detail: latest != null && latest.diskTotal > 0
-                  ? '${formatGB(latest.diskUsed)} / ${formatGB(latest.diskTotal)}'
-                  : null,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _ringWithDetail(
+                  RingGauge(
+                    percent: s.cpuPercent,
+                    label: 'CPU',
+                    color: usageColor(s.cpuPercent),
+                    size: 84,
+                    strokeWidth: 8,
+                  ),
+                  null,
+                ),
+                _ringWithDetail(
+                  RingGauge(
+                    percent: s.memoryPercent,
+                    label: tr('ram'),
+                    color: usageColor(s.memoryPercent),
+                    size: 84,
+                    strokeWidth: 8,
+                  ),
+                  latest != null && latest.memTotal > 0
+                      ? '${formatGB(latest.memUsed)} / ${formatGB(latest.memTotal)}'
+                      : null,
+                ),
+                _ringWithDetail(
+                  RingGauge(
+                    percent: s.diskPercent,
+                    label: s.rootDiskName ?? tr('disk'),
+                    color: usageColor(s.diskPercent),
+                    size: 84,
+                    strokeWidth: 8,
+                  ),
+                  latest != null && latest.diskTotal > 0
+                      ? '${formatGB(latest.diskUsed)} / ${formatGB(latest.diskTotal)}'
+                      : null,
+                ),
+              ],
             ),
             for (final e in s.extraFs.entries) ...[
               const SizedBox(height: 10),
@@ -564,6 +735,43 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           ],
         ),
       ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _infoTile(
+              Icons.schedule,
+              tr('uptime'),
+              formatUptime(s.uptime),
+              tr('uptime_since'),
+            ),
+          ),
+          if (la.isNotEmpty) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: _infoTile(
+                Icons.speed,
+                tr('load'),
+                la.first.toStringAsFixed(2),
+                la.skip(1).map((v) => v.toStringAsFixed(2)).join(' · '),
+              ),
+            ),
+          ],
+        ],
+      ),
+      if (latest != null && latest.swapTotal > 0)
+        SectionCard(
+          title: tr('memory'),
+          icon: Icons.storage,
+          child: UsageBar(
+            label: 'Swap',
+            percent: latest.swapUsed / latest.swapTotal * 100,
+            icon: Icons.swap_horiz,
+            detail:
+                '${formatGB(latest.swapUsed)} / ${formatGB(latest.swapTotal)}',
+          ),
+        ),
+      if (_weekCpu.any((v) => v != null)) _weekCpuCard(),
       SectionCard(
         title: tr('status'),
         icon: Icons.monitor_heart_outlined,
@@ -1174,7 +1382,12 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
-            onTap: () => _showContainer(c),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    ContainerDetailScreen(system: _system, container: c),
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -1260,49 +1473,6 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
       Text(text, style: const TextStyle(fontSize: 12)),
     ],
   );
-
-  void _showContainer(ContainerInfo c) {
-    showModalBottomSheet(
-      context: context,
-      useSafeArea: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(c.image),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.article_outlined),
-              title: Text(tr('logs')),
-              onTap: () {
-                Navigator.pop(ctx);
-                showTextSheet(
-                  context,
-                  title: '${c.name} · ${tr('logs')}',
-                  load: () => _api.containerLogs(_system.id, c.id),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.data_object),
-              title: Text(tr('details')),
-              onTap: () {
-                Navigator.pop(ctx);
-                showTextSheet(
-                  context,
-                  title: c.name,
-                  load: () => _api.containerInfo(_system.id, c.id),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // ------------------------------------------------------------ services
 

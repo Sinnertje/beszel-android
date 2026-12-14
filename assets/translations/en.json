@@ -246,5 +246,19 @@
   "infra_attention_short": "Attention",
   "infra_attention_none": "Nothing needs attention right now.",
   "infra_top": "Top servers by CPU",
-  "infra_why_offline": "Offline"
+  "infra_why_offline": "Offline",
+  "cpu_avg_7d": "CPU average · 7 days",
+  "uptime_since": "Since last restart",
+  "infra_top_servers": "Top servers",
+  "infra_top_containers": "Top containers",
+  "infra_containers_none": "No running containers found.",
+  "infra_events": "Recent events",
+  "infra_events_none": "No alert history yet.",
+  "c_running": "Running",
+  "c_stopped": "Stopped",
+  "c_details": "Container details",
+  "c_ports": "Ports",
+  "c_image": "Image",
+  "c_system": "System",
+  "c_full_info": "Full info"
 }
