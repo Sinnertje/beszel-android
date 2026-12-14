@@ -15,12 +15,12 @@ class AppProvider extends ChangeNotifier {
     if (mode != null) {
       return ThemeMode.values.firstWhere(
         (m) => m.name == mode,
-        orElse: () => ThemeMode.system,
+        orElse: () => ThemeMode.dark,
       );
     }
     // Migrate the old boolean setting.
     final isDark = prefs.getBool('isDark');
-    if (isDark == null) return ThemeMode.system;
+    if (isDark == null) return ThemeMode.dark;
     return isDark ? ThemeMode.dark : ThemeMode.light;
   }
 

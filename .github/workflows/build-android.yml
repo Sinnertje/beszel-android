@@ -53,10 +53,17 @@ jobs:
           { grep -nE "^e: |error:|What went wrong|Execution failed|FAILURE|Could not|Unresolved|AAPT|Caused by" -A2 build.log | head -n 40; echo "--- einde log ---"; tail -n 25 build.log; } | head -c 3500 | tr '\n' '|' > err.txt || true
           echo "::error title=Build log::$(cat err.txt)"
 
+      - name: Give the APKs a Haven Monitor name
+        shell: bash
+        run: |
+          cd build/app/outputs/flutter-apk
+          for f in app-*.apk; do mv "$f" "haven-monitor-${f#app-}"; done
+          ls -l
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: beszel-android-apk
+          name: haven-monitor-apk
           path: build/app/outputs/flutter-apk/*.apk
           retention-days: 14
 
@@ -70,8 +77,8 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
+          tag_name: monitor-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: Build ${{ github.run_number }}
-          body: Handmatige build. Voor de meeste telefoons is app-arm64-v8a-release.apk de juiste.
+          name: Haven Monitor ${{ github.run_number }}
+          body: Handmatige build. Voor de meeste telefoons is haven-monitor-arm64-v8a-release.apk de juiste.
           files: build/app/outputs/flutter-apk/*.apk

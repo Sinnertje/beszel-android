@@ -34,6 +34,61 @@ void main() async {
   );
 }
 
+/// Dark theme on a true black background (AMOLED): black screen, very dark
+/// grey cards with a thin border, blue accent.
+ThemeData _amoledTheme() {
+  final base = ColorScheme.fromSeed(
+    seedColor: Colors.blueAccent,
+    brightness: Brightness.dark,
+  );
+  final scheme = base.copyWith(
+    surface: Colors.black,
+    surfaceDim: Colors.black,
+    surfaceBright: const Color(0xFF1A1A1D),
+    surfaceContainerLowest: Colors.black,
+    surfaceContainerLow: const Color(0xFF0B0B0D),
+    surfaceContainer: const Color(0xFF111114),
+    surfaceContainerHigh: const Color(0xFF161619),
+    surfaceContainerHighest: const Color(0xFF1C1C20),
+    outlineVariant: const Color(0xFF26262B),
+  );
+  return ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: Colors.black,
+    canvasColor: Colors.black,
+    fontFamily: 'Inter',
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+    ),
+    cardTheme: CardThemeData(
+      color: const Color(0xFF111114),
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0xFF26262B)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: const Color(0xFF111114),
+      surfaceTintColor: Colors.transparent,
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Color(0xFF111114),
+      surfaceTintColor: Colors.transparent,
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dividerColor: const Color(0xFF26262B),
+  );
+}
+
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -42,7 +97,7 @@ class MyApp extends StatelessWidget {
     return Consumer<AppProvider>(
       builder: (context, appProvider, child) {
         return MaterialApp(
-          title: 'Beszel Pro',
+          title: 'Haven Monitor',
           debugShowCheckedModeBanner: false,
           localizationsDelegates: context.localizationDelegates,
           supportedLocales: context.supportedLocales,
@@ -54,12 +109,7 @@ class MyApp extends StatelessWidget {
             colorSchemeSeed: Colors.blueAccent,
             fontFamily: 'Inter', // Will resolve via GoogleFonts later or system
           ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            brightness: Brightness.dark,
-            colorSchemeSeed: Colors.blueAccent,
-            fontFamily: 'Inter',
-          ),
+          darkTheme: _amoledTheme(),
           home: const SplashScreen(),
         );
       },

@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
-        android:label="Beszel"
+        android:label="Haven Monitor"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:usesCleartextTraffic="true">
@@ -41,7 +41,7 @@
         <receiver
             android:name=".ServerWidgetProvider"
             android:exported="true"
-            android:label="Beszel servers">
+            android:label="Haven servers">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
