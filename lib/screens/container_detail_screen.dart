@@ -241,6 +241,12 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
       color: Colors.blue,
       points: [for (final (t, m) in _points) (t, toDoubleOrNull(m['c']))],
     );
+    var cpuMax = 0.0;
+    for (final (_, m) in _points) {
+      final v = toDoubleOrNull(m['c']);
+      if (v != null && v > cpuMax) cpuMax = v;
+    }
+    final cpuTop = cpuMax * 1.15 < 5.0 ? 5.0 : cpuMax * 1.15;
     final mem = ChartSeries(
       label: tr('memory'),
       color: Colors.orange,
@@ -294,7 +300,8 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
         child: TimeSeriesChart(
           series: [cpu],
           range: _range,
-          formatValue: formatPercent,
+          formatValue: (v) => formatPercent(v, decimals: 2),
+          maxY: cpuTop,
         ),
       ),
       SectionCard(

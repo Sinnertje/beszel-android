@@ -517,22 +517,24 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   }
 
   Widget _ringWithDetail(Widget ring, String? detail) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ring,
-        if (detail != null)
+    return Expanded(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ring,
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: Text(
-              detail,
+              detail ?? ' ',
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 10,
                 color: Theme.of(context).colorScheme.outline,
               ),
             ),
           ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -681,7 +683,6 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
         child: Column(
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _ringWithDetail(
