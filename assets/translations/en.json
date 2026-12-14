@@ -237,7 +237,14 @@
   "alert_name_NetworkMonitorLoss": "Packet loss",
   "nav_overview": "Overview",
   "nav_servers": "Servers",
-  "nav_infra": "Infrastructure",
+  "nav_infra": "Infra",
   "nav_settings": "Settings",
-  "infra_soon": "The infrastructure overview is coming in the next step."
+  "infra_health": "Global health",
+  "infra_all_good": "All servers healthy",
+  "infra_needs_look": "Some servers need attention",
+  "infra_attention": "Needs attention",
+  "infra_attention_short": "Attention",
+  "infra_attention_none": "Nothing needs attention right now.",
+  "infra_top": "Top servers by CPU",
+  "infra_why_offline": "Offline"
 }

@@ -4,6 +4,7 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
+import 'package:beszel_pro/screens/infra_tab.dart';
 import 'package:beszel_pro/screens/overview_tab.dart';
 import 'package:beszel_pro/screens/settings_tab.dart';
 import 'package:beszel_pro/screens/setup_screen.dart';
@@ -662,26 +663,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
   }
 
-  Widget _buildInfraPlaceholder() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.insights_outlined,
-              size: 56,
-              color: Theme.of(context).colorScheme.outline,
-            ),
-            const SizedBox(height: 12),
-            Text(tr('infra_soon'), textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildServersList() {
     return Builder(
       builder: (context) {
@@ -719,7 +700,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildBody() {
     if (_tab == 3) return SettingsTab(systems: _systems);
-    if (_tab == 2) return _buildInfraPlaceholder();
+    if (_tab == 2) return InfraTab(systems: _systems);
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_isOffline) return _buildOfflineWidget();
     if (_error != null) return _buildErrorWidget();
