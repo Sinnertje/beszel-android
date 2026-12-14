@@ -63,6 +63,36 @@ ThemeData _amoledTheme() {
       backgroundColor: Colors.black,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 22,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.transparent,
+      selectedColor: const Color(0xFF1C1C20),
+      side: const BorderSide(color: Color(0xFF26262B)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    tabBarTheme: TabBarThemeData(
+      indicatorColor: scheme.primary,
+      labelColor: scheme.primary,
+      unselectedLabelColor: scheme.outline,
+      dividerColor: const Color(0xFF26262B),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: const WidgetStatePropertyAll(
+          BorderSide(color: Color(0xFF26262B)),
+        ),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? const Color(0xFF1C1C20)
+              : Colors.transparent,
+        ),
+      ),
     ),
     cardTheme: CardThemeData(
       color: const Color(0xFF111114),

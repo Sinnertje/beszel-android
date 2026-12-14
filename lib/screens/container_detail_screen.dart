@@ -138,7 +138,7 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
         onRefresh: _reload,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 32),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
             Wrap(
               spacing: 8,

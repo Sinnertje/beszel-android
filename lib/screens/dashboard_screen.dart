@@ -469,86 +469,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
       totalRecv += t[1];
     }
 
-    Widget stat(String label, int value, Color color, StatusFilter filter) {
+    Widget chip(String label, int value, Color color, StatusFilter filter) {
       final selected = _statusFilter == filter;
-      return InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => setState(
+      return ChoiceChip(
+        showCheckmark: false,
+        avatar: Icon(Icons.circle, size: 10, color: color),
+        label: Text('$label $value'),
+        selected: selected,
+        onSelected: (_) => setState(
           () => _statusFilter = selected ? StatusFilter.all : filter,
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: selected ? Border.all(color: color) : null,
-          ),
-          child: Column(
-            children: [
-              Text(
-                '$value',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
         ),
       );
     }
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-      elevation: 0,
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              chip(tr('total'), total, Colors.blue, StatusFilter.all),
+              chip(tr('online'), up, Colors.green, StatusFilter.up),
+              chip(tr('offline'), down, Colors.red, StatusFilter.down),
+              if (paused > 0)
+                chip(
+                  tr('status_paused'),
+                  paused,
+                  Colors.blueGrey,
+                  StatusFilter.paused,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Icon(Icons.network_check, size: 16, color: scheme.outline),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${tr('bandwidth')}: ${formatBytesRate(totalBandwidth)}',
+                  style: TextStyle(fontSize: 13, color: scheme.outline),
+                ),
+              ),
+            ],
+          ),
+          if (_cumulativeTraffic.isNotEmpty) ...[
+            const SizedBox(height: 4),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                stat(tr('total'), total, Colors.blue, StatusFilter.all),
-                stat(tr('online'), up, Colors.green, StatusFilter.up),
-                stat(tr('offline'), down, Colors.red, StatusFilter.down),
-                if (paused > 0)
-                  stat(
-                    tr('status_paused'),
-                    paused,
-                    Colors.blueGrey,
-                    StatusFilter.paused,
-                  ),
-              ],
-            ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                const Icon(Icons.network_check, size: 18),
+                Icon(Icons.data_usage, size: 16, color: scheme.outline),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '${tr('bandwidth')}: ${formatBytesRate(totalBandwidth)}',
+                    '${tr('traffic')}: ↑${formatBytes(totalSent)} / ↓${formatBytes(totalRecv)}',
+                    style: TextStyle(fontSize: 13, color: scheme.outline),
                   ),
                 ),
               ],
             ),
-            if (_cumulativeTraffic.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(Icons.data_usage, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      '${tr('traffic')}: ↑${formatBytes(totalSent)} / ↓${formatBytes(totalRecv)}',
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
@@ -679,7 +663,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           );
         }
         return ListView.builder(
-          padding: const EdgeInsets.all(8.0),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           physics: const AlwaysScrollableScrollPhysics(),
           itemCount: systems.length + header,
           itemBuilder: (context, index) {
@@ -687,11 +671,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               return _buildSummaryCard(context);
             }
             final system = systems[index - header];
-            return SystemCard(
-              system: system,
-              isDetailed: isDetailed,
-              cumulativeTraffic: _cumulativeTraffic[system.id],
-            );
+            return ServerCard(system: system);
           },
         );
       },

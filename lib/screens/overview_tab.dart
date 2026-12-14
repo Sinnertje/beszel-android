@@ -45,7 +45,7 @@ class OverviewTab extends StatelessWidget {
             child: Center(child: Text(tr('no_systems'))),
           )
         else
-          for (final s in systems) _ServerCard(system: s),
+          for (final s in systems) ServerCard(system: s),
       ],
     );
   }
@@ -113,10 +113,10 @@ class OverviewTab extends StatelessWidget {
   }
 }
 
-class _ServerCard extends StatelessWidget {
+class ServerCard extends StatelessWidget {
   final System system;
 
-  const _ServerCard({required this.system});
+  const ServerCard({super.key, required this.system});
 
   @override
   Widget build(BuildContext context) {
