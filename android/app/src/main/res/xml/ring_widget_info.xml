@@ -5,6 +5,7 @@
     android:targetCellWidth="3"
     android:targetCellHeight="2"
     android:updatePeriodMillis="0"
+    android:previewImage="@drawable/preview_ring"
     android:initialLayout="@layout/widget_ring"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
