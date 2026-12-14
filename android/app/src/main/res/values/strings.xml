@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Status van je servers: online, CPU, geheugen en schijf</string>
+    <string name="widget_summary_description">Samenvatting: servers online, gemiddelde CPU en RAM en de CPU van het laatste uur</string>
+    <string name="widget_ring_description">Eén server met ringen voor CPU, RAM, schijf en temperatuur</string>
 </resources>
