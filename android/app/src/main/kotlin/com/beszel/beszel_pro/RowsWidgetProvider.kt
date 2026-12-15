@@ -78,6 +78,7 @@ abstract class RowsWidgetProvider : HubWidgetProvider() {
             openAppIntent(context)?.let {
                 views.setOnClickPendingIntent(R.id.rows_body, it)
             }
+            WidgetBg.apply(context, views, R.id.rows_bg, id)
             manager.updateAppWidget(id, views)
         }
         return error == null && staleSince == null

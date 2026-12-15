@@ -46,6 +46,13 @@ class RingConfigActivity : Activity() {
         }
         val list = ListView(this)
         root.addView(title)
+        val bgBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        WidgetBg.addSlider(this, bgBox, appWidgetId) {
+            sendBroadcast(
+                Intent(this, RingWidgetProvider::class.java).setAction(RingWidgetProvider.ACTION_REFRESH)
+            )
+        }
+        root.addView(bgBox)
         root.addView(info)
         root.addView(
             list,

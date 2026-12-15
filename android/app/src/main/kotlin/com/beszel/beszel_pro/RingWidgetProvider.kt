@@ -84,6 +84,7 @@ class RingWidgetProvider : HubWidgetProvider() {
                 views.setOnClickPendingIntent(R.id.ring_img, it)
                 views.setOnClickPendingIntent(R.id.ring_message, it)
             }
+            WidgetBg.apply(context, views, R.id.ring_bg, id)
             manager.updateAppWidget(id, views)
         }
         return error == null && staleSince == null

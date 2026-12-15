@@ -80,7 +80,10 @@ class SummaryWidgetProvider : HubWidgetProvider() {
             views.setOnClickPendingIntent(R.id.sum_body, it)
             views.setOnClickPendingIntent(R.id.sum_message, it)
         }
-        manager.updateAppWidget(ids, views)
+        for (id in ids) {
+            WidgetBg.apply(context, views, R.id.sum_bg, id)
+            manager.updateAppWidget(id, views)
+        }
         return fresh
     }
 

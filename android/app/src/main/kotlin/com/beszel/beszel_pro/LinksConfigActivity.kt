@@ -39,12 +39,18 @@ class LinksConfigActivity : Activity() {
             text = "Wat moet de widget tonen?"
             textSize = 22f
         }
+        // Background slider (saved straight away).
+        val bgBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        WidgetBg.addSlider(this, bgBox, appWidgetId) {
+            LinksWidgetProvider.draw(this, AppWidgetManager.getInstance(this), appWidgetId)
+        }
         val info = TextView(this).apply {
             textSize = 14f
             setPadding(0, pad / 2, 0, pad / 2)
         }
         val list = ListView(this)
         root.addView(title)
+        root.addView(bgBox)
         root.addView(info)
         root.addView(
             list,
@@ -60,6 +66,8 @@ class LinksConfigActivity : Activity() {
         val keys = ArrayList<String>()
         labels.add("Favoriete links (met ster)")
         keys.add("starred")
+        labels.add("Alle links")
+        keys.add("all")
         for (g in groups) {
             labels.add("Groep: $g")
             keys.add("group:$g")

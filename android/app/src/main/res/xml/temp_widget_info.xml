@@ -9,4 +9,6 @@
     android:initialLayout="@layout/widget_rows"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
-    android:description="@string/widget_temp_description" />
+    android:description="@string/widget_temp_description"
+    android:configure="com.beszel.beszel_pro.WidgetBgConfigActivity"
+    android:widgetFeatures="reconfigurable" />

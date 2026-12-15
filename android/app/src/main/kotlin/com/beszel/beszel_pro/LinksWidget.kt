@@ -113,8 +113,13 @@ class LinksWidgetProvider : AppWidgetProvider() {
             val groupName = source.removePrefix("group:")
 
             val all = LinksData.read(context).second
-            val chosen = if (isGroup) all.filter { it.group == groupName } else all.filter { it.starred }
-            views.setTextViewText(R.id.links_title, if (isGroup) groupName else "Favoriete links")
+            val isAll = source == "all"
+            val chosen = when {
+                isAll -> all
+                isGroup -> all.filter { it.group == groupName }
+                else -> all.filter { it.starred }
+            }
+            views.setTextViewText(R.id.links_title, if (isAll) "Alle links" else if (isGroup) groupName else "Favoriete links")
 
             val columns = if (icons) CELLS_PER_ROW else 4
             val options = manager.getAppWidgetOptions(id)
@@ -173,6 +178,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
                     )
                 )
             }
+            WidgetBg.apply(context, views, R.id.links_bg, id)
             manager.updateAppWidget(id, views)
         }
 
