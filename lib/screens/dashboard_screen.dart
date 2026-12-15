@@ -630,7 +630,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
     switch (_tab) {
       case 0:
         return AppBar(
-          title: Text(tr('app_title')),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(tr('app_title')),
+              const SizedBox(width: 10),
+              ValueListenableBuilder<String>(
+                valueListenable: PocketBaseService().mode,
+                builder: (_, m, _) => Tooltip(
+                  message: m == 'home' ? tr('conn_home') : tr('conn_away'),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        m == 'home' ? Icons.home_outlined : Icons.public,
+                        size: 16,
+                        color: m == 'home' ? Colors.greenAccent : Colors.white54,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        m == 'home' ? tr('conn_home') : tr('conn_away'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: m == 'home' ? Colors.greenAccent : Colors.white54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
           actions: [_alertsButton()],
         );
       case 1:

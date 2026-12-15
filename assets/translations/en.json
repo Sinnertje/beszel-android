@@ -156,7 +156,7 @@
   "trust_cert": "Trust certificate",
   "untrusted_cert_title": "Untrusted certificate",
   "untrusted_cert_body": "The certificate of {} is not trusted by this device (self-signed, mkcert or private CA). Only trust it if the fingerprint matches your server.",
-  "connection": "Connection",
+  "connection": "Home / away",
   "containers_summary": "{} containers · {} running",
   "cpu_breakdown": "CPU time breakdown",
   "cpu_cores": "CPU cores",
@@ -317,5 +317,11 @@
   "resource_trends": "Resource trends",
   "network_traffic": "Network traffic",
   "analytics_servers": "servers · averaged",
-  "analytics_hint": "Pull down to refresh. Paused servers are left out."
+  "analytics_hint": "Pull down to refresh. Paused servers are left out.",
+  "conn_home": "Home",
+  "conn_away": "Away",
+  "conn_switch": "Use home address when at home",
+  "conn_hint": "At start the app tries this address for 2 seconds. If the hub answers, the app uses it (faster, no tunnel). If not, it uses the normal address. Leave empty to turn this off.",
+  "conn_url": "Home address",
+  "conn_saved": "Saved. Restart the app to apply."
 }

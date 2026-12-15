@@ -186,7 +186,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // Initialize PocketBase
       debugPrint('Splash: Connecting to PocketBase...');
-      await PocketBaseService().connect(url);
+      await PocketBaseService().connectAuto(url);
 
       // Check Auth Status
       if (PocketBaseService().pb.authStore.isValid) {

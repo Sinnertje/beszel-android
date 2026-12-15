@@ -4,6 +4,7 @@ import 'package:beszel_pro/screens/appearance_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart';
 import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/user_info_screen.dart';
+import 'package:beszel_pro/screens/connection_settings_screen.dart';
 import 'package:beszel_pro/screens/widget_settings_screen.dart';
 import 'package:beszel_pro/widgets/language_menu.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -70,6 +71,15 @@ class SettingsTab extends StatelessWidget {
           () => Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => const NotificationSettingsScreen(),
+            ),
+          ),
+        ),
+        tile(
+          Icons.home_outlined,
+          tr('connection'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const ConnectionSettingsScreen(),
             ),
           ),
         ),

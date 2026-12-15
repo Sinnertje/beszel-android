@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:beszel_pro/services/tls/trusted_certs.dart';
@@ -17,6 +19,12 @@ class PocketBaseService {
 
   PocketBase? _pb;
 
+  static const homeUrlKey = 'pb_home_url';
+  static const defaultHomeUrl = 'http://192.168.178.62:8090';
+
+  /// 'home' when the app talks to the hub on the home network, else 'away'.
+  final ValueNotifier<String> mode = ValueNotifier<String>('away');
+
   /// Returns the PocketBase instance. Throws if not connected.
   PocketBase get pb {
     if (_pb == null) {
@@ -27,6 +35,29 @@ class PocketBaseService {
 
   /// Checks if PocketBase is initialized
   bool get isInitialized => _pb != null;
+
+  /// Uses the home address when the hub answers there quickly, otherwise
+  /// the saved (tunnel) address. An empty home address turns this off.
+  Future<void> connectAuto(String remoteUrl) async {
+    final prefs = await SharedPreferences.getInstance();
+    final home = (prefs.getString(homeUrlKey) ?? defaultHomeUrl)
+        .trim()
+        .replaceAll(RegExp(r'/+$'), '');
+    if (home.isNotEmpty && home != remoteUrl) {
+      try {
+        final r = await http
+            .get(Uri.parse('$home/api/health'))
+            .timeout(const Duration(seconds: 2));
+        if (r.statusCode == 200) {
+          await connect(home);
+          mode.value = 'home';
+          return;
+        }
+      } catch (_) {}
+    }
+    await connect(remoteUrl);
+    mode.value = 'away';
+  }
 
   /// Connects to the PocketBase instance at [url] and initializes the AuthStore.
   Future<void> connect(String url) async {
