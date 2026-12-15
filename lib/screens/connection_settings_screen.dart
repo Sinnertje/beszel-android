@@ -54,6 +54,7 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
     setState(() => _testing = true);
     final url = _controller.text.trim().replaceAll(RegExp(r'/+$'), '');
     final r = await PocketBaseService().probeHome(url);
+    await PocketBaseService().rememberHome(r == 'ok');
     if (mounted) {
       setState(() {
         _check = r;

@@ -61,6 +61,31 @@ class PocketBaseService {
 
   Future<bool> _homeAnswers(String home) async => (await probeHome(home)) == 'ok';
 
+  /// Checks again whether we are home and switches address when that
+  /// changed. Returns true when the connection was switched (the caller must
+  /// then reload data and set up realtime subscriptions again).
+  Future<bool> recheckMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final remote = prefs.getString('pb_url');
+    if (remote == null || remote.isEmpty || _pb == null) return false;
+    final home = (prefs.getString(homeUrlKey) ?? defaultHomeUrl)
+        .trim()
+        .replaceAll(RegExp(r'/+$'), '');
+    final wantHome = home.isNotEmpty && home != remote && await _homeAnswers(home);
+    final target = wantHome ? 'home' : 'away';
+    await prefs.setString(_lastModeKey, target);
+    if (target == mode.value) return false;
+    await connect(wantHome ? home : remote);
+    mode.value = target;
+    return true;
+  }
+
+  /// Saves the outcome of a manual test so the next start begins right.
+  Future<void> rememberHome(bool home) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastModeKey, home ? 'home' : 'away');
+  }
+
   /// Starts fast: the app first uses the address of the previous start.
   /// If that was "away" it connects at once and checks the home address in
   /// the background (used on the next start). If it was "home" it checks the

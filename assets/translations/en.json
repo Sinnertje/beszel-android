@@ -321,7 +321,7 @@
   "conn_home": "Home",
   "conn_away": "Away",
   "conn_switch": "Use home address when at home",
-  "conn_hint": "At start the app tries this address for 2 seconds. If the hub answers, the app uses it (faster, no tunnel). If not, it uses the normal address. Leave empty to turn this off.",
+  "conn_hint": "The app checks this address (up to 1.5 seconds) at start, when you pull down to refresh, and when you come back to the app. If the hub answers, the app uses it (faster, no tunnel). If not, it uses the normal address. Leave empty to turn this off.",
   "conn_url": "Home address",
   "conn_saved": "Saved. Restart the app to apply.",
   "conn_test": "Test now",

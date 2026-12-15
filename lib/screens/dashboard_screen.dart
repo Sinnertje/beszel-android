@@ -72,7 +72,8 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   static const _sortKey = 'dashboard_sort';
 
   final _api = BeszelApi();
@@ -98,6 +99,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final prefs = await SharedPreferences.getInstance();
       final sort = prefs.getString(_sortKey);
@@ -121,11 +123,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     FavoritesService().removeListener(_onFavoritesChanged);
     _pollingTimer?.cancel();
     _unsubscribe(_systemsUnsub);
     _unsubscribe(_alertsUnsub);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _switchIfNeeded(reload: true);
+  }
+
+  /// Re-checks home/away and, when the address changed, reconnects.
+  Future<void> _switchIfNeeded({bool reload = false}) async {
+    bool changed = false;
+    try {
+      changed = await PocketBaseService().recheckMode();
+    } catch (_) {}
+    if (!changed || !mounted) return;
+    _unsubscribe(_systemsUnsub);
+    _unsubscribe(_alertsUnsub);
+    _systemsUnsub = null;
+    _alertsUnsub = null;
+    if (reload) await _fetchSystems();
+    _subscribeToRealtime();
+    _subscribeToHubAlerts();
+  }
+
+  Future<void> _refresh() async {
+    await _switchIfNeeded();
+    await _fetchSystems();
   }
 
   void _unsubscribe(UnsubscribeFunc? f) {
@@ -752,7 +781,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_isOffline) return _buildOfflineWidget();
     if (_error != null) return _buildErrorWidget();
     return RefreshIndicator(
-      onRefresh: _fetchSystems,
+      onRefresh: _refresh,
       child: _tab == 0
           ? OverviewTab(
               systems: _systems,
