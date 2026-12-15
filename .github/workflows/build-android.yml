@@ -82,3 +82,19 @@ jobs:
           name: Haven Monitor ${{ github.run_number }}
           body: Handmatige build. Voor de meeste telefoons is haven-monitor-arm64-v8a-release.apk de juiste.
           files: build/app/outputs/flutter-apk/*.apk
+
+      - name: Pushover melding
+        if: always()
+        shell: bash
+        env:
+          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = "success" ]; then TITLE="Build klaar"; else TITLE="Build mislukt"; fi
+          curl -s \
+            --form-string "token=$PUSHOVER_TOKEN" \
+            --form-string "user=$PUSHOVER_USER" \
+            --form-string "title=$TITLE" \
+            --form-string "message=${{ github.repository }} (haven-monitor, build ${{ github.run_number }}): $STATUS" \
+            https://api.pushover.net/1/messages.json || true
