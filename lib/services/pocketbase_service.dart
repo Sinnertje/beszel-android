@@ -38,16 +38,28 @@ class PocketBaseService {
 
   static const _lastModeKey = 'pb_last_mode';
 
-  Future<bool> _homeAnswers(String home) async {
+  static const lastCheckKey = 'pb_home_last_check';
+
+  /// Asks the home address if the hub is there. Returns "ok" or a short
+  /// error text (also saved, so Settings can show why it failed).
+  Future<String> probeHome(String home) async {
+    String result;
     try {
       final r = await http
           .get(Uri.parse('$home/api/health'))
-          .timeout(const Duration(milliseconds: 800));
-      return r.statusCode == 200;
-    } catch (_) {
-      return false;
+          .timeout(const Duration(milliseconds: 1500));
+      result = r.statusCode == 200 ? 'ok' : 'HTTP ${r.statusCode}';
+    } catch (e) {
+      result = e.toString();
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(lastCheckKey, result);
+    } catch (_) {}
+    return result;
   }
+
+  Future<bool> _homeAnswers(String home) async => (await probeHome(home)) == 'ok';
 
   /// Starts fast: the app first uses the address of the previous start.
   /// If that was "away" it connects at once and checks the home address in

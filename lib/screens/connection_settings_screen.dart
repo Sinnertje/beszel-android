@@ -15,6 +15,8 @@ class ConnectionSettingsScreen extends StatefulWidget {
 class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
   final _controller = TextEditingController();
   bool _on = true;
+  String _check = '';
+  bool _testing = false;
 
   @override
   void initState() {
@@ -27,8 +29,10 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
     final v =
         prefs.getString(PocketBaseService.homeUrlKey) ??
         PocketBaseService.defaultHomeUrl;
+    final c = prefs.getString(PocketBaseService.lastCheckKey) ?? '';
     if (!mounted) return;
     setState(() {
+      _check = c;
       _on = v.isNotEmpty;
       _controller.text = v.isNotEmpty ? v : PocketBaseService.defaultHomeUrl;
     });
@@ -44,6 +48,18 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(tr('conn_saved'))));
+  }
+
+  Future<void> _test() async {
+    setState(() => _testing = true);
+    final url = _controller.text.trim().replaceAll(RegExp(r'/+$'), '');
+    final r = await PocketBaseService().probeHome(url);
+    if (mounted) {
+      setState(() {
+        _check = r;
+        _testing = false;
+      });
+    }
   }
 
   @override
@@ -84,6 +100,20 @@ class _ConnectionSettingsScreenState extends State<ConnectionSettingsScreen> {
             tr('conn_hint'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          const SizedBox(height: 16),
+          FilledButton.tonal(
+            onPressed: _testing ? null : _test,
+            child: Text(_testing ? '...' : tr('conn_test')),
+          ),
+          if (_check.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              '${tr('conn_last_check')}: $_check',
+              style: TextStyle(
+                color: _check == 'ok' ? Colors.greenAccent : Colors.orangeAccent,
+              ),
+            ),
+          ],
         ],
       ),
     );
