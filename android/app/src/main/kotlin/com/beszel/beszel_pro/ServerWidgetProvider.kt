@@ -124,14 +124,14 @@ class ServerWidgetProvider : AppWidgetProvider() {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (ok) {
             prefs.edit().putInt(KEY_FAILS, 0).apply()
-            return INTERVAL_MS
+            return WidgetSettings.intervalMs(context)
         }
         val n = prefs.getInt(KEY_FAILS, 0)
         prefs.edit().putInt(KEY_FAILS, n + 1).apply()
         return when (n) {
             0 -> 60_000L
             1 -> 120_000L
-            else -> INTERVAL_MS
+            else -> minOf(WidgetSettings.intervalMs(context), 300_000L)
         }
     }
 
@@ -343,7 +343,7 @@ class ServerWidgetProvider : AppWidgetProvider() {
     }
 
     /** Inexact alarm: Android may delay it a little in battery saver, which is fine for a status widget. */
-    private fun scheduleNext(context: Context, delayMs: Long = INTERVAL_MS) {
+    private fun scheduleNext(context: Context, delayMs: Long = WidgetSettings.intervalMs(context)) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME,
@@ -361,7 +361,6 @@ class ServerWidgetProvider : AppWidgetProvider() {
         private const val KEY_CACHE_TIME = "cache_time"
         private const val KEY_FAILS = "fail_count"
         private val COLOR_SUB = Color.parseColor("#9AA4B2")
-        private const val INTERVAL_MS = 5 * 60 * 1000L
         private const val MAX_ROWS = 10
         private val COLOR_OK = Color.parseColor("#3DDC84")
         private val COLOR_BAD = Color.parseColor("#FF5252")

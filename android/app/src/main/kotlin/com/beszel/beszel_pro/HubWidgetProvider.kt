@@ -74,7 +74,7 @@ abstract class HubWidgetProvider : AppWidgetProvider() {
         )
     }
 
-    private fun scheduleNext(context: Context, delayMs: Long = INTERVAL_MS) {
+    private fun scheduleNext(context: Context, delayMs: Long = WidgetSettings.intervalMs(context)) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME,
@@ -88,18 +88,15 @@ abstract class HubWidgetProvider : AppWidgetProvider() {
         val prefs = context.getSharedPreferences("haven_widget_retry", Context.MODE_PRIVATE)
         if (ok) {
             prefs.edit().putInt(refreshAction, 0).apply()
-            return INTERVAL_MS
+            return WidgetSettings.intervalMs(context)
         }
         val n = prefs.getInt(refreshAction, 0)
         prefs.edit().putInt(refreshAction, n + 1).apply()
         return when (n) {
             0 -> 60_000L
             1 -> 120_000L
-            else -> INTERVAL_MS
+            else -> minOf(WidgetSettings.intervalMs(context), 300_000L)
         }
     }
 
-    companion object {
-        private const val INTERVAL_MS = 5 * 60 * 1000L
-    }
 }
