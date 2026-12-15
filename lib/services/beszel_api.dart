@@ -229,7 +229,7 @@ class BeszelApi {
     return res.items.map(HubAlertEvent.fromRecord).toList();
   }
 
-  Future<void> deleteAlertHistory(String id) =
+  Future<void> deleteAlertHistory(String id) =>
       _pb.collection('alerts_history').delete(id);
 
   Future<List<HubAlertRule>> fetchAlertRules() async {
