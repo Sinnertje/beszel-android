@@ -373,7 +373,8 @@ class _LinksTabState extends State<LinksTab> {
               Expanded(
                 child: Text(
                   item.name,
-                  maxLines: 1,
+                  maxLines: 2,
+                  softWrap: true,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 15,
