@@ -593,6 +593,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _selectTab(int i) {
+    if (i != 3) LinksTab.editMode.value = false;
     setState(() {
       _tab = i;
       if (i != 1) {
@@ -664,7 +665,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 2:
         return AppBar(title: Text(tr('nav_infra')));
       case 3:
-        return AppBar(title: Text(tr('nav_links')));
+        return AppBar(
+          title: Text(tr('nav_links')),
+          actions: [
+            ValueListenableBuilder<bool>(
+              valueListenable: LinksTab.editMode,
+              builder: (context, editing, _) => IconButton(
+                icon: Icon(editing ? Icons.check : Icons.edit_outlined),
+                tooltip: editing ? tr('links_done') : tr('links_edit_mode'),
+                onPressed: () => LinksTab.editMode.value = !editing,
+              ),
+            ),
+          ],
+        );
       default:
         return AppBar(title: Text(tr('nav_settings')));
     }

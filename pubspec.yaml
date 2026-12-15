@@ -81,6 +81,7 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/translations/
+    - assets/link_icons/
     - assets/icon.png
     - assets/windows.png
     - assets/linux.png
