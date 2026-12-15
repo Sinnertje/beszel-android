@@ -8,7 +8,9 @@ import 'package:path_provider/path_provider.dart';
 /// Logos the user added themselves (from the phone or from Dashboard Icons).
 /// They are stored in the app's own folder; a link refers to one as `file:<name>`.
 class LinkIcons {
-  static const _cdn = 'https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons';
+  // Straight from GitHub (the jsDelivr copy did not serve every icon).
+  static const _cdn =
+      'https://raw.githubusercontent.com/homarr-labs/dashboard-icons/main';
   static String? _dir;
   static List<String>? _names;
 
