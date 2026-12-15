@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:beszel_pro/services/link_icons.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -214,6 +215,10 @@ class LinksService extends ChangeNotifier {
     if (!_groups.contains(item.group)) _groups.add(item.group);
     final i = _items.indexWhere((e) => e.id == item.id);
     if (i >= 0) {
+      final oldLogo = _items[i].logo;
+      if (LinkIcons.isCustom(oldLogo) && oldLogo != item.logo) {
+        await LinkIcons.delete(oldLogo);
+      }
       _items[i] = item;
     } else {
       _items.add(item);
@@ -222,6 +227,9 @@ class LinksService extends ChangeNotifier {
   }
 
   Future<void> remove(String id) async {
+    for (final it in _items.where((e) => e.id == id)) {
+      if (LinkIcons.isCustom(it.logo)) await LinkIcons.delete(it.logo);
+    }
     _items.removeWhere((e) => e.id == id);
     await _changed();
   }

@@ -1,6 +1,9 @@
+import 'package:beszel_pro/screens/logo_search_sheet.dart';
+import 'package:beszel_pro/services/link_icons.dart';
 import 'package:beszel_pro/services/links_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const Map<String, IconData> _linkIcons = {
@@ -42,6 +45,9 @@ class _LinksTabState extends State<LinksTab> {
   void initState() {
     super.initState();
     _service.load();
+    LinkIcons.init().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   String _normalize(String url) {
@@ -71,7 +77,21 @@ class _LinksTabState extends State<LinksTab> {
   }
 
   Widget _logo(LinkItem item, ColorScheme scheme, {double size = 36}) {
-    if (item.logo != null) {
+    final custom = LinkIcons.fileFor(item.logo);
+    if (custom != null) {
+      return Image.file(
+        custom,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Icon(
+          _linkIcons[item.icon] ?? Icons.link,
+          size: size * 0.8,
+          color: scheme.primary,
+        ),
+      );
+    }
+    if (item.logo != null && !LinkIcons.isCustom(item.logo)) {
       return Image.asset(
         'assets/link_icons/${item.logo}.png',
         width: size,
@@ -103,7 +123,9 @@ class _LinksTabState extends State<LinksTab> {
     final urlCtrl = TextEditingController(text: existing?.url ?? '');
     var icon = existing?.icon ?? 'link';
     var logo = existing?.logo;
-    final originalLogo = existing?.logo;
+    final originalLogo =
+        LinkIcons.isCustom(existing?.logo) ? null : existing?.logo;
+    final created = <String>[];
     final groups = _service.groups;
     var selectedGroup = existing?.group ??
         group ??
@@ -157,6 +179,19 @@ class _LinksTabState extends State<LinksTab> {
                         selected: logo != null,
                         onSelected: (_) => setLocal(() => logo = originalLogo),
                       ),
+                    if (LinkIcons.isCustom(logo))
+                      ChoiceChip(
+                        label: Image.file(
+                          LinkIcons.fileFor(logo)!,
+                          width: 22,
+                          height: 22,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.image_outlined, size: 20),
+                        ),
+                        showCheckmark: false,
+                        selected: true,
+                        onSelected: (_) {},
+                      ),
                     for (final e in _linkIcons.entries)
                       ChoiceChip(
                         label: Icon(e.value, size: 20),
@@ -168,6 +203,33 @@ class _LinksTabState extends State<LinksTab> {
                         }),
                       ),
                   ],
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final key = await _pickFromPhone();
+                      if (key == null) return;
+                      created.add(key);
+                      setLocal(() => logo = key);
+                    },
+                    icon: const Icon(Icons.image_outlined, size: 18),
+                    label: Text(tr('links_pick_image')),
+                  ),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: () async {
+                      final key = await showLogoSearch(ctx);
+                      if (key == null) return;
+                      created.add(key);
+                      setLocal(() => logo = key);
+                    },
+                    icon: const Icon(Icons.search, size: 18),
+                    label: Text(tr('links_search_logo')),
+                  ),
                 ),
               ],
             ),
@@ -187,7 +249,12 @@ class _LinksTabState extends State<LinksTab> {
     );
     final name = nameCtrl.text.trim();
     final url = urlCtrl.text.trim();
-    if (saved != true || name.isEmpty || url.isEmpty) return;
+    final willSave = saved == true && name.isNotEmpty && url.isNotEmpty;
+    // Remove logos that were picked during this dialog but are not used.
+    for (final key in created) {
+      if (!willSave || key != logo) await LinkIcons.delete(key);
+    }
+    if (!willSave) return;
     await _service.upsert(
       LinkItem(
         id: existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
@@ -198,6 +265,22 @@ class _LinksTabState extends State<LinksTab> {
         group: selectedGroup,
       ),
     );
+  }
+
+  /// Lets the user pick a picture from the phone and keeps a small copy.
+  Future<String?> _pickFromPhone() async {
+    try {
+      final x = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 256,
+        maxHeight: 256,
+      );
+      if (x == null) return null;
+      return await LinkIcons.saveBytes(await x.readAsBytes());
+    } catch (_) {
+      _snack(tr('links_pick_failed'));
+      return null;
+    }
   }
 
   Future<void> _confirmDelete(LinkItem item) async {
