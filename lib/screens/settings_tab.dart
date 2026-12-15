@@ -2,6 +2,7 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/appearance_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart';
+import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/user_info_screen.dart';
 import 'package:beszel_pro/screens/widget_settings_screen.dart';
 import 'package:beszel_pro/widgets/language_menu.dart';
@@ -61,6 +62,15 @@ class SettingsTab extends StatelessWidget {
           tr('alerts'),
           () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => AlertsScreen(systems: systems)),
+          ),
+        ),
+        tile(
+          Icons.notifications_active_outlined,
+          tr('notif_settings'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => const NotificationSettingsScreen(),
+            ),
           ),
         ),
         tile(

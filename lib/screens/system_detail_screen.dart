@@ -5,8 +5,10 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/stats.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/container_detail_screen.dart';
+import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
+import 'package:beszel_pro/utils/forecast.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:beszel_pro/widgets/ring_gauge.dart';
@@ -101,6 +103,8 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
       _loadServices(),
       _loadSmart(),
       _loadWeekCpu(),
+      _loadEvents(),
+      _loadForecast(),
     ]);
     if (mounted) setState(() => _initialLoading = false);
     _applyRange();
@@ -150,6 +154,114 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
     } catch (e) {
       debugPrint('smart: $e');
     }
+  }
+
+  List<HubAlertEvent> _events = [];
+  DiskForecast? _forecast;
+
+  Future<void> _loadEvents() async {
+    try {
+      final e = await _api.fetchAlertHistoryFor(_system.id);
+      if (mounted) setState(() => _events = e);
+    } catch (e) {
+      debugPrint('events: $e');
+    }
+  }
+
+  Future<void> _loadForecast() async {
+    try {
+      final points = await _api.fetchStats(_system.id, ChartRange.month);
+      final f = forecastDisk(points);
+      if (mounted) setState(() => _forecast = f);
+    } catch (e) {
+      debugPrint('forecast: $e');
+    }
+  }
+
+  String _duration(Duration d) {
+    if (d.inMinutes < 1) return '<1 min';
+    if (d.inHours < 1) return '${d.inMinutes} min';
+    if (d.inHours < 48) return '${d.inHours} h ${d.inMinutes % 60} min';
+    return '${d.inDays} d';
+  }
+
+  Widget _forecastCard() {
+    final f = _forecast!;
+    final scheme = Theme.of(context).colorScheme;
+    final days = f.daysToFull;
+    final String text;
+    Color color = scheme.outline;
+    if (days == null) {
+      text = tr('forecast_stable');
+    } else {
+      final d = days.round();
+      text = tr('forecast_full_in', args: ['$d']);
+      color = d <= 30
+          ? Colors.red
+          : (d <= 90 ? Colors.orange : scheme.outline);
+    }
+    return SectionCard(
+      title: tr('forecast_title'),
+      icon: Icons.trending_up,
+      subtitle: _pct(f.percentNow),
+      child: Text(text, style: TextStyle(color: color, fontSize: 15)),
+    );
+  }
+
+  Widget _eventsCard() {
+    final scheme = Theme.of(context).colorScheme;
+    return SectionCard(
+      title: tr('history_title'),
+      icon: Icons.history,
+      child: _events.isEmpty
+          ? Text(tr('history_none'), style: TextStyle(color: scheme.outline))
+          : Column(
+              children: [
+                for (final e in _events)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          e.isActive
+                              ? Icons.warning_amber_rounded
+                              : Icons.check_circle_outline,
+                          size: 18,
+                          color: e.isActive ? Colors.red : Colors.green,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(describeHubAlert(e)),
+                              Text(
+                                [
+                                  if (e.created != null)
+                                    DateFormat(
+                                      'dd-MM HH:mm',
+                                    ).format(e.created!.toLocal()),
+                                  if (e.isActive)
+                                    tr('history_active')
+                                  else if (e.created != null &&
+                                      e.resolved != null)
+                                    _duration(e.resolved!.difference(e.created!)),
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: scheme.outline,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+    );
   }
 
   /// Average CPU per day for the last 7 days (oldest first, null = no data).
@@ -773,6 +885,8 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           ),
         ),
       if (_weekCpu.any((v) => v != null)) _weekCpuCard(),
+      if (_forecast != null) _forecastCard(),
+      _eventsCard(),
       SectionCard(
         title: tr('status'),
         icon: Icons.monitor_heart_outlined,

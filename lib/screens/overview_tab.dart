@@ -1,5 +1,6 @@
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/system_detail_screen.dart';
+import 'package:beszel_pro/services/favorites_service.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:beszel_pro/widgets/ring_gauge.dart';
@@ -169,6 +170,25 @@ class ServerCard extends StatelessWidget {
                         ],
                       ),
                     ),
+                    ListenableBuilder(
+                      listenable: FavoritesService(),
+                      builder: (context, _) {
+                        final fav = FavoritesService().isFavorite(s.id);
+                        return IconButton(
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          tooltip: tr('favorite'),
+                          icon: Icon(
+                            fav ? Icons.star : Icons.star_border,
+                            size: 22,
+                            color: fav ? Colors.amber : scheme.outline,
+                          ),
+                          onPressed: () => FavoritesService().toggle(s.id),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
                     StatusBadge(status: s.status),
                   ],
                 ),

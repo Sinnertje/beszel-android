@@ -5,6 +5,7 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
+import 'package:beszel_pro/screens/links_tab.dart';
 import 'package:beszel_pro/screens/overview_tab.dart';
 import 'package:beszel_pro/screens/settings_tab.dart';
 import 'package:beszel_pro/screens/setup_screen.dart';
@@ -12,6 +13,7 @@ import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/alert_manager.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/biometric_service.dart';
+import 'package:beszel_pro/services/favorites_service.dart';
 import 'package:beszel_pro/services/notification_service.dart';
 import 'package:beszel_pro/services/pin_service.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
@@ -83,7 +85,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   StatusFilter _statusFilter = StatusFilter.all;
   String _query = '';
   bool _searching = false;
-  int _tab = 0; // 0 overview, 1 servers, 2 infrastructure, 3 settings
+  int _tab = 0; // 0 overview, 1 servers, 2 infrastructure, 3 links, 4 settings
   Timer? _pollingTimer;
   UnsubscribeFunc? _systemsUnsub;
   UnsubscribeFunc? _alertsUnsub;
@@ -105,6 +107,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       );
       NotificationService().initialize();
       AlertManager().loadAlerts();
+      FavoritesService().addListener(_onFavoritesChanged);
+      FavoritesService().load();
       await _fetchSystems();
       _subscribeToRealtime();
       _subscribeToHubAlerts();
@@ -117,6 +121,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   void dispose() {
+    FavoritesService().removeListener(_onFavoritesChanged);
     _pollingTimer?.cancel();
     _unsubscribe(_systemsUnsub);
     _unsubscribe(_alertsUnsub);
@@ -129,6 +134,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   // ---------------------------------------------------------------- data
+
+  void _onFavoritesChanged() {
+    if (!mounted) return;
+    setState(_sortSystems);
+  }
 
   void _sortSystems() {
     int byName(System a, System b) =>
@@ -148,6 +158,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _systems.sort((a, b) => b.memoryPercent.compareTo(a.memoryPercent));
       case SortOption.disk:
         _systems.sort((a, b) => b.diskPercent.compareTo(a.diskPercent));
+    }
+    // Starred servers always come first (the order inside each group is kept).
+    final fav = FavoritesService();
+    final starred = _systems.where((s) => fav.isFavorite(s.id)).toList();
+    if (starred.isNotEmpty) {
+      _systems = [
+        ...starred,
+        ..._systems.where((s) => !fav.isFavorite(s.id)),
+      ];
     }
   }
 
@@ -317,6 +336,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               id: event.id.hashCode,
               title: title,
               body: body,
+              critical: event.name == 'Status',
             );
             AlertManager().addAlert(title, body, 'error', systemName);
           });
@@ -391,6 +411,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       id: key.hashCode,
       title: title,
       body: body,
+      critical: level == 'error',
     );
     AlertManager().addAlert(title, body, level, s.name);
   }
@@ -642,6 +663,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
         );
       case 2:
         return AppBar(title: Text(tr('nav_infra')));
+      case 3:
+        return AppBar(title: Text(tr('nav_links')));
       default:
         return AppBar(title: Text(tr('nav_settings')));
     }
@@ -679,7 +702,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildBody() {
-    if (_tab == 3) return SettingsTab(systems: _systems);
+    if (_tab == 4) return SettingsTab(systems: _systems);
+    if (_tab == 3) return const LinksTab();
     if (_tab == 2) return InfraTab(systems: _systems);
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_isOffline) return _buildOfflineWidget();
@@ -728,6 +752,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             icon: const Icon(Icons.insights_outlined),
             selectedIcon: const Icon(Icons.insights),
             label: tr('nav_infra'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.link_outlined),
+            selectedIcon: const Icon(Icons.link),
+            label: tr('nav_links'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.settings_outlined),

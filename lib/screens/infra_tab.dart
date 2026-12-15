@@ -1,3 +1,4 @@
+import 'package:beszel_pro/widgets/disk_forecast_list.dart';
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/analytics_view.dart';
@@ -238,6 +239,8 @@ class _InfraTabState extends State<InfraTab> {
               ),
             ),
           ),
+        _section(context, tr('forecast_title')),
+        DiskForecastList(systems: active),
         _section(context, tr('infra_top_containers')),
         if (topContainers.isEmpty)
           Padding(

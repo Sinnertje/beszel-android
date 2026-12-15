@@ -2,6 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         android:label="Haven Monitor"
         android:name="${applicationName}"
@@ -70,6 +71,36 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ring_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".TempWidgetProvider"
+            android:exported="true"
+            android:label="Haven temperatuur">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/temp_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".FavoritesWidgetProvider"
+            android:exported="true"
+            android:label="Haven favorieten">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fav_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".DailySummaryReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
         <activity
             android:name=".RingConfigActivity"

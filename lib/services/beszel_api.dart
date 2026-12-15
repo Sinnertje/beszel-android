@@ -210,7 +210,26 @@ class BeszelApi {
     return res.items.map(HubAlertEvent.fromRecord).toList();
   }
 
-  Future<void> deleteAlertHistory(String id) =>
+  /// Alert events (for example "server down") of one server, newest first.
+  Future<List<HubAlertEvent>> fetchAlertHistoryFor(
+    String systemId, {
+    int perPage = 20,
+  }) async {
+    final res = await _pb
+        .collection('alerts_history')
+        .getList(
+          page: 1,
+          perPage: perPage,
+          expand: 'system',
+          filter: _pb.filter('system={:id}', {'id': systemId}),
+          fields:
+              'id,name,monitor_name,value,system,created,resolved,expand.system.name',
+          sort: '-created',
+        );
+    return res.items.map(HubAlertEvent.fromRecord).toList();
+  }
+
+  Future<void> deleteAlertHistory(String id) =
       _pb.collection('alerts_history').delete(id);
 
   Future<List<HubAlertRule>> fetchAlertRules() async {
