@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -52,15 +53,86 @@ class ServerWidgetProvider : AppWidgetProvider() {
     private fun refreshAsync(context: Context, goAsyncResult: android.content.BroadcastReceiver.PendingResult?) {
         val appContext = context.applicationContext
         Thread {
+            var ok = false
             try {
-                val state = load(appContext)
+                var state = load(appContext)
+                if (state.message == null) {
+                    ok = true
+                    if (state.rows.isNotEmpty()) saveCache(appContext, state.rows)
+                } else if (!state.login) {
+                    // Keep showing the last known servers instead of wiping the list.
+                    val cached = readCache(appContext)
+                    if (cached != null) state = State(cached.first, null, staleSince = cached.second)
+                }
                 render(appContext, state)
             } catch (_: Throwable) {
                 // Never crash the widget process; the next refresh tries again.
             } finally {
+                try {
+                    scheduleNext(appContext, nextDelay(appContext, ok))
+                } catch (_: Throwable) {
+                }
                 goAsyncResult?.finish()
             }
         }.start()
+    }
+
+    private fun saveCache(context: Context, rows: List<ServerRow>) {
+        val arr = JSONArray()
+        for (r in rows) {
+            val o = JSONObject()
+            o.put("name", r.name)
+            o.put("status", r.status)
+            if (r.cpu != null) o.put("cpu", r.cpu)
+            if (r.mem != null) o.put("mem", r.mem)
+            if (r.disk != null) o.put("disk", r.disk)
+            arr.put(o)
+        }
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_CACHE_ROWS, arr.toString())
+            .putLong(KEY_CACHE_TIME, System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun readCache(context: Context): Pair<List<ServerRow>, Long>? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY_CACHE_ROWS, null) ?: return null
+        val time = prefs.getLong(KEY_CACHE_TIME, 0L)
+        return try {
+            val arr = JSONArray(raw)
+            val rows = ArrayList<ServerRow>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                rows.add(
+                    ServerRow(
+                        name = o.optString("name"),
+                        status = o.optString("status"),
+                        cpu = o.numberOrNull("cpu"),
+                        mem = o.numberOrNull("mem"),
+                        disk = o.numberOrNull("disk"),
+                    )
+                )
+            }
+            if (rows.isEmpty()) null else Pair(rows, time)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** After a failed refresh try again soon (1, 2, then 5 minutes); after a good one wait the normal interval. */
+    private fun nextDelay(context: Context, ok: Boolean): Long {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (ok) {
+            prefs.edit().putInt(KEY_FAILS, 0).apply()
+            return INTERVAL_MS
+        }
+        val n = prefs.getInt(KEY_FAILS, 0)
+        prefs.edit().putInt(KEY_FAILS, n + 1).apply()
+        return when (n) {
+            0 -> 60_000L
+            1 -> 120_000L
+            else -> INTERVAL_MS
+        }
     }
 
     private data class ServerRow(
@@ -71,18 +143,23 @@ class ServerWidgetProvider : AppWidgetProvider() {
         val disk: Double?,
     )
 
-    private data class State(val rows: List<ServerRow>, val message: String?)
+    private data class State(
+        val rows: List<ServerRow>,
+        val message: String?,
+        val staleSince: Long? = null,
+        val login: Boolean = false,
+    )
 
     private fun load(context: Context): State {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val baseUrl = prefs.getString("flutter.pb_url", null)?.trim()?.trimEnd('/')
         val authRaw = prefs.getString("flutter.pb_auth", null)
         if (baseUrl.isNullOrEmpty() || authRaw.isNullOrEmpty()) {
-            return State(emptyList(), "Open de app en log eerst in")
+            return State(emptyList(), "Open de app en log eerst in", login = true)
         }
         val auth = try { JSONObject(authRaw) } catch (_: Exception) { null }
         var token = auth?.optString("token").orEmpty()
-        if (token.isEmpty()) return State(emptyList(), "Open de app en log eerst in")
+        if (token.isEmpty()) return State(emptyList(), "Open de app en log eerst in", login = true)
 
         return try {
             var response = get("$baseUrl/api/collections/systems/records?perPage=100&sort=%2Bname&fields=id,name,status,info", token)
@@ -95,7 +172,7 @@ class ServerWidgetProvider : AppWidgetProvider() {
                 }
             }
             if (response.first == 401 || response.first == 403) {
-                return State(emptyList(), "Opnieuw inloggen in de app")
+                return State(emptyList(), "Opnieuw inloggen in de app", login = true)
             }
             if (response.first !in 200..299) {
                 return State(emptyList(), "Hub geeft fout ${response.first}")
@@ -186,7 +263,15 @@ class ServerWidgetProvider : AppWidgetProvider() {
             R.id.widget_title,
             if (state.rows.isNotEmpty() && online < state.rows.size) COLOR_BAD else Color.WHITE
         )
-        views.setTextViewText(R.id.widget_updated, if (state.message == null) time else "")
+        val stale = state.staleSince
+        if (stale != null) {
+            val staleTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(stale))
+            views.setTextViewText(R.id.widget_updated, "bijgewerkt $staleTime")
+            views.setTextColor(R.id.widget_updated, COLOR_WARN)
+        } else {
+            views.setTextViewText(R.id.widget_updated, if (state.message == null) time else "")
+            views.setTextColor(R.id.widget_updated, COLOR_SUB)
+        }
 
         views.setViewVisibility(R.id.widget_cols, if (state.rows.isEmpty()) View.GONE else View.VISIBLE)
 
@@ -258,11 +343,11 @@ class ServerWidgetProvider : AppWidgetProvider() {
     }
 
     /** Inexact alarm: Android may delay it a little in battery saver, which is fine for a status widget. */
-    private fun scheduleNext(context: Context) {
+    private fun scheduleNext(context: Context, delayMs: Long = INTERVAL_MS) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + INTERVAL_MS,
+            SystemClock.elapsedRealtime() + delayMs,
             refreshIntent(context)
         )
     }
@@ -272,6 +357,10 @@ class ServerWidgetProvider : AppWidgetProvider() {
         const val PREFS_NAME = "beszel_widget_prefs"
         const val KEY_OPACITY = "opacity"
         const val DEFAULT_OPACITY = 90
+        private const val KEY_CACHE_ROWS = "cache_rows"
+        private const val KEY_CACHE_TIME = "cache_time"
+        private const val KEY_FAILS = "fail_count"
+        private val COLOR_SUB = Color.parseColor("#9AA4B2")
         private const val INTERVAL_MS = 5 * 60 * 1000L
         private const val MAX_ROWS = 10
         private val COLOR_OK = Color.parseColor("#3DDC84")

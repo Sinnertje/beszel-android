@@ -17,8 +17,8 @@ abstract class HubWidgetProvider : AppWidgetProvider() {
 
     protected abstract val refreshAction: String
 
-    /** Called on a background thread. Draws all widgets of this kind. */
-    protected abstract fun refresh(context: Context)
+    /** Called on a background thread. Draws all widgets of this kind. Returns true when the data was fresh. */
+    protected abstract fun refresh(context: Context): Boolean
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         refreshAsync(context, goAsync())
@@ -45,11 +45,16 @@ abstract class HubWidgetProvider : AppWidgetProvider() {
     private fun refreshAsync(context: Context, result: BroadcastReceiver.PendingResult?) {
         val appContext = context.applicationContext
         Thread {
+            var ok = false
             try {
-                refresh(appContext)
+                ok = refresh(appContext)
             } catch (_: Throwable) {
                 // Never crash the widget process; the next refresh tries again.
             } finally {
+                try {
+                    scheduleNext(appContext, nextDelay(appContext, ok))
+                } catch (_: Throwable) {
+                }
                 result?.finish()
             }
         }.start()
@@ -69,13 +74,29 @@ abstract class HubWidgetProvider : AppWidgetProvider() {
         )
     }
 
-    private fun scheduleNext(context: Context) {
+    private fun scheduleNext(context: Context, delayMs: Long = INTERVAL_MS) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         am.setAndAllowWhileIdle(
             AlarmManager.ELAPSED_REALTIME,
-            SystemClock.elapsedRealtime() + INTERVAL_MS,
+            SystemClock.elapsedRealtime() + delayMs,
             refreshIntent(context)
         )
+    }
+
+    /** After a failed refresh try again soon (1, 2, then 5 minutes); after a good one wait the normal interval. */
+    private fun nextDelay(context: Context, ok: Boolean): Long {
+        val prefs = context.getSharedPreferences("haven_widget_retry", Context.MODE_PRIVATE)
+        if (ok) {
+            prefs.edit().putInt(refreshAction, 0).apply()
+            return INTERVAL_MS
+        }
+        val n = prefs.getInt(refreshAction, 0)
+        prefs.edit().putInt(refreshAction, n + 1).apply()
+        return when (n) {
+            0 -> 60_000L
+            1 -> 120_000L
+            else -> INTERVAL_MS
+        }
     }
 
     companion object {

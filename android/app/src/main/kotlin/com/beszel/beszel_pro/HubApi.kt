@@ -1,6 +1,7 @@
 package com.beszel.beszel_pro
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,7 +18,7 @@ import java.util.TreeMap
  */
 object HubApi {
 
-    class HubException(message: String) : Exception(message)
+    class HubException(message: String, val needsLogin: Boolean = false) : Exception(message)
 
     data class Sys(
         val id: String,
@@ -52,6 +53,89 @@ object HubApi {
             )
         }
         return out
+    }
+
+    private const val CACHE_PREFS = "haven_hub_cache"
+
+    /**
+     * Like [systems], but when the hub cannot be reached the last good answer is returned
+     * together with the time it was fetched (second value). Login problems are still thrown.
+     */
+    fun systemsCached(context: Context): Pair<List<Sys>, Long?> {
+        val prefs = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+        try {
+            val list = systems(context)
+            if (list.isNotEmpty()) {
+                val arr = JSONArray()
+                for (x in list) {
+                    val o = JSONObject()
+                    o.put("id", x.id)
+                    o.put("name", x.name)
+                    o.put("status", x.status)
+                    if (x.cpu != null) o.put("cpu", x.cpu)
+                    if (x.mem != null) o.put("mem", x.mem)
+                    if (x.disk != null) o.put("disk", x.disk)
+                    if (x.temp != null) o.put("temp", x.temp)
+                    arr.put(o)
+                }
+                prefs.edit()
+                    .putString("systems", arr.toString())
+                    .putLong("systems_time", System.currentTimeMillis())
+                    .apply()
+            }
+            return Pair(list, null)
+        } catch (e: HubException) {
+            if (e.needsLogin) throw e
+            val raw = prefs.getString("systems", null) ?: throw e
+            val time = prefs.getLong("systems_time", 0L)
+            try {
+                val arr = JSONArray(raw)
+                val out = ArrayList<Sys>()
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    out.add(
+                        Sys(
+                            id = o.optString("id"),
+                            name = o.optString("name"),
+                            status = o.optString("status"),
+                            cpu = o.numberOrNull("cpu"),
+                            mem = o.numberOrNull("mem"),
+                            disk = o.numberOrNull("disk"),
+                            temp = o.numberOrNull("temp"),
+                        )
+                    )
+                }
+                if (out.isEmpty()) throw e
+                return Pair(out, time)
+            } catch (_: Exception) {
+                throw e
+            }
+        }
+    }
+
+    /** CPU history of the last hour; falls back to the last good graph when the hub is out of reach. */
+    fun cpuHistoryCached(context: Context, ids: List<String>): List<Double> {
+        val prefs = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
+        val fresh = try {
+            cpuHistory(context, ids)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (fresh.size >= 2) {
+            val arr = JSONArray()
+            for (v in fresh) arr.put(v)
+            prefs.edit().putString("cpu_history", arr.toString()).apply()
+            return fresh
+        }
+        val raw = prefs.getString("cpu_history", null) ?: return fresh
+        return try {
+            val arr = JSONArray(raw)
+            val out = ArrayList<Double>()
+            for (i in 0 until arr.length()) out.add(arr.getDouble(i))
+            out
+        } catch (_: Exception) {
+            fresh
+        }
     }
 
     /** Average CPU % over the given systems for every minute of the last hour (oldest first). */
@@ -94,16 +178,16 @@ object HubApi {
         val baseUrl = prefs.getString("flutter.pb_url", null)?.trim()?.trimEnd('/')
         val authRaw = prefs.getString("flutter.pb_auth", null)
         if (baseUrl.isNullOrEmpty() || authRaw.isNullOrEmpty()) {
-            throw HubException("Open de app en log eerst in")
+            throw HubException("Open de app en log eerst in", true)
         }
         val auth: JSONObject? = try {
             JSONObject(authRaw)
         } catch (_: Exception) {
             null
         }
-        if (auth == null) throw HubException("Open de app en log eerst in")
+        if (auth == null) throw HubException("Open de app en log eerst in", true)
         var token = auth.optString("token")
-        if (token.isEmpty()) throw HubException("Open de app en log eerst in")
+        if (token.isEmpty()) throw HubException("Open de app en log eerst in", true)
 
         try {
             var response = get(baseUrl + path, token)
@@ -116,7 +200,7 @@ object HubApi {
                 }
             }
             if (response.first == 401 || response.first == 403) {
-                throw HubException("Opnieuw inloggen in de app")
+                throw HubException("Opnieuw inloggen in de app", true)
             }
             if (response.first !in 200..299) {
                 throw HubException("Hub geeft fout ${response.first}")

@@ -14,16 +14,19 @@ class RingWidgetProvider : HubWidgetProvider() {
 
     override val refreshAction: String = ACTION_REFRESH
 
-    override fun refresh(context: Context) {
+    override fun refresh(context: Context): Boolean {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, RingWidgetProvider::class.java))
-        if (ids.isEmpty()) return
+        if (ids.isEmpty()) return true
 
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         var systems: List<HubApi.Sys>? = null
+        var staleSince: Long? = null
         var error: String? = null
         try {
-            systems = HubApi.systems(context)
+            val result = HubApi.systemsCached(context)
+            systems = result.first
+            staleSince = result.second
         } catch (e: HubApi.HubException) {
             error = e.message ?: "Fout"
         }
@@ -45,9 +48,11 @@ class RingWidgetProvider : HubWidgetProvider() {
             } else {
                 val live = sys.status == "up"
                 views.setTextViewText(R.id.ring_name, sys.name)
+                val staleText = if (staleSince == null) null else
+                    "bijgewerkt " + SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(staleSince))
                 views.setTextViewText(
                     R.id.ring_status,
-                    when (sys.status) {
+                    if (staleText != null) "● $staleText" else when (sys.status) {
                         "up" -> "● Up  $time"
                         "down" -> "● Offline"
                         "paused" -> "● Paused"
@@ -56,7 +61,7 @@ class RingWidgetProvider : HubWidgetProvider() {
                 )
                 views.setTextColor(
                     R.id.ring_status,
-                    when (sys.status) {
+                    if (staleText != null) WidgetDraw.COLOR_WARN else when (sys.status) {
                         "up" -> WidgetDraw.COLOR_OK
                         "down" -> WidgetDraw.COLOR_BAD
                         else -> WidgetDraw.COLOR_MUTED
@@ -81,6 +86,7 @@ class RingWidgetProvider : HubWidgetProvider() {
             }
             manager.updateAppWidget(id, views)
         }
+        return error == null && staleSince == null
     }
 
     private fun ring(
