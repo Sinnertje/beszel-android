@@ -36,27 +36,52 @@ class PocketBaseService {
   /// Checks if PocketBase is initialized
   bool get isInitialized => _pb != null;
 
-  /// Uses the home address when the hub answers there quickly, otherwise
-  /// the saved (tunnel) address. An empty home address turns this off.
+  static const _lastModeKey = 'pb_last_mode';
+
+  Future<bool> _homeAnswers(String home) async {
+    try {
+      final r = await http
+          .get(Uri.parse('$home/api/health'))
+          .timeout(const Duration(milliseconds: 800));
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Starts fast: the app first uses the address of the previous start.
+  /// If that was "away" it connects at once and checks the home address in
+  /// the background (used on the next start). If it was "home" it checks the
+  /// home address first (answers in milliseconds at home) so it never
+  /// connects to an unreachable address. Empty home address turns this off.
   Future<void> connectAuto(String remoteUrl) async {
     final prefs = await SharedPreferences.getInstance();
     final home = (prefs.getString(homeUrlKey) ?? defaultHomeUrl)
         .trim()
         .replaceAll(RegExp(r'/+$'), '');
-    if (home.isNotEmpty && home != remoteUrl) {
-      try {
-        final r = await http
-            .get(Uri.parse('$home/api/health'))
-            .timeout(const Duration(seconds: 2));
-        if (r.statusCode == 200) {
-          await connect(home);
-          mode.value = 'home';
-          return;
-        }
-      } catch (_) {}
+    if (home.isEmpty || home == remoteUrl) {
+      await connect(remoteUrl);
+      mode.value = 'away';
+      return;
+    }
+    final last = prefs.getString(_lastModeKey) ?? 'home';
+    if (last == 'home') {
+      if (await _homeAnswers(home)) {
+        await connect(home);
+        mode.value = 'home';
+        return;
+      }
+      await prefs.setString(_lastModeKey, 'away');
+      await connect(remoteUrl);
+      mode.value = 'away';
+      return;
     }
     await connect(remoteUrl);
     mode.value = 'away';
+    // Check in the background for the next start.
+    _homeAnswers(home).then((ok) {
+      if (ok) prefs.setString(_lastModeKey, 'home');
+    });
   }
 
   /// Connects to the PocketBase instance at [url] and initializes the AuthStore.
