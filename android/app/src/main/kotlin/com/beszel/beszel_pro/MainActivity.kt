@@ -18,6 +18,10 @@ class MainActivity : FlutterFragmentActivity() {
                         DailySummary.sendAsync(applicationContext)
                         result.success(true)
                     }
+                    "updateLinkWidgets" -> {
+                        LinksWidgetProvider.updateAll(applicationContext)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }

@@ -11,6 +11,13 @@ class NativeBridge {
     } catch (_) {}
   }
 
+  /// Redraws the links widgets (after the links changed).
+  static Future<void> updateLinkWidgets() async {
+    try {
+      await _channel.invokeMethod('updateLinkWidgets');
+    } catch (_) {}
+  }
+
   /// Sends the summary right now (to try it out).
   static Future<void> sendSummaryNow() async {
     try {

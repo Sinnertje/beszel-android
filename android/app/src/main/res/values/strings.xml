@@ -5,4 +5,5 @@
     <string name="widget_ring_description">Eén server met ringen voor CPU, RAM, schijf en temperatuur</string>
     <string name="widget_temp_description">Temperatuur van je servers, de warmste bovenaan</string>
     <string name="widget_fav_description">Je favoriete servers (ster in de app) met CPU, RAM en schijf</string>
+    <string name="widget_links_description">Snelkoppelingen: de links van een groep of je favoriete links, een tik opent de link</string>
 </resources>

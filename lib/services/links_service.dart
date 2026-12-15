@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:beszel_pro/services/link_icons.dart';
+import 'package:beszel_pro/services/native_bridge.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -16,6 +17,9 @@ class LinkItem {
   final String? logo;
   final String group;
 
+  /// Shown on the "starred links" widget.
+  final bool starred;
+
   const LinkItem({
     required this.id,
     required this.name,
@@ -23,6 +27,7 @@ class LinkItem {
     required this.icon,
     required this.group,
     this.logo,
+    this.starred = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -32,6 +37,7 @@ class LinkItem {
     'icon': icon,
     'logo': logo,
     'group': group,
+    'starred': starred,
   };
 
   factory LinkItem.fromJson(Map<String, dynamic> j) => LinkItem(
@@ -41,6 +47,7 @@ class LinkItem {
     icon: (j['icon'] ?? 'link').toString(),
     logo: j['logo'] == null ? null : j['logo'].toString(),
     group: (j['group'] ?? 'Other').toString(),
+    starred: j['starred'] == true,
   );
 }
 
@@ -209,6 +216,24 @@ class LinksService extends ChangeNotifier {
   Future<void> _changed() async {
     notifyListeners();
     await _save();
+    // Home-screen widgets with links redraw themselves.
+    await NativeBridge.updateLinkWidgets();
+  }
+
+  Future<void> toggleStar(String id) async {
+    final i = _items.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final it = _items[i];
+    _items[i] = LinkItem(
+      id: it.id,
+      name: it.name,
+      url: it.url,
+      icon: it.icon,
+      logo: it.logo,
+      group: it.group,
+      starred: !it.starred,
+    );
+    await _changed();
   }
 
   Future<void> upsert(LinkItem item) async {
@@ -275,6 +300,7 @@ class LinksService extends ChangeNotifier {
                 icon: it.icon,
                 logo: it.logo,
                 group: n,
+                starred: it.starred,
               )
             : it,
     ];

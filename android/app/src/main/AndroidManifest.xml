@@ -102,6 +102,26 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".LinksWidgetProvider"
+            android:exported="true"
+            android:label="Haven links">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/links_widget_info" />
+        </receiver>
+        <activity
+            android:name=".LinksConfigActivity"
+            android:exported="true"
+            android:label="Links-widget"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".RingConfigActivity"
             android:exported="true"

@@ -263,6 +263,7 @@ class _LinksTabState extends State<LinksTab> {
         icon: icon,
         logo: logo,
         group: selectedGroup,
+        starred: existing?.starred ?? false,
       ),
     );
   }
@@ -380,6 +381,8 @@ class _LinksTabState extends State<LinksTab> {
                   ),
                 ),
               ),
+              if (item.starred)
+                const Icon(Icons.star, size: 14, color: Colors.amber),
             ],
           ),
         ),
@@ -476,6 +479,15 @@ class _LinksTabState extends State<LinksTab> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        tooltip: tr('links_star'),
+                        icon: Icon(
+                          item.starred ? Icons.star : Icons.star_border,
+                          color: item.starred ? Colors.amber : scheme.outline,
+                        ),
+                        onPressed: () => _service.toggleStar(item.id),
+                      ),
                       IconButton(
                         visualDensity: VisualDensity.compact,
                         tooltip: tr('links_delete'),

@@ -63,6 +63,7 @@
   "links_url": "Address (URL)",
   "links_empty": "No links yet. Tap the pencil to add one.",
   "links_group": "Group",
+  "links_star": "Show on widget (star)",
   "links_pick_image": "Choose image from phone",
   "links_pick_failed": "Could not use this image",
   "links_search_logo": "Search logos online",
