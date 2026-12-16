@@ -21,6 +21,7 @@ import 'package:beszel_pro/services/favorites_service.dart';
 import 'package:beszel_pro/services/notification_service.dart';
 import 'package:beszel_pro/services/pin_service.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
+import 'package:provider/provider.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:easy_localization/easy_localization.dart';
