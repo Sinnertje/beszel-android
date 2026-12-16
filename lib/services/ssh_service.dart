@@ -1,0 +1,125 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dartssh2/dartssh2.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:pinenacl/ed25519.dart' as nacl;
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The SSH key of this phone. The private half lives only in the secure
+/// storage of Android (never in the chat, never in a backup of the app data).
+class SshKeys {
+  static const _pemKey = 'ssh_private_key_pem';
+  static const _comment = 'haven-monitor';
+  static const _storage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+
+  static Future<List<SSHKeyPair>?> loadPairs() async {
+    final pem = await _storage.read(key: _pemKey);
+    if (pem == null || pem.isEmpty) return null;
+    try {
+      return SSHKeyPair.fromPem(pem);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The public half as one line for `authorized_keys` (safe to share).
+  static Future<String?> publicLine() async {
+    final pairs = await loadPairs();
+    if (pairs == null || pairs.isEmpty) return null;
+    final blob = pairs.first.toPublicKey().encode();
+    return 'ssh-ed25519 ${base64.encode(blob)} $_comment';
+  }
+
+  static Future<void> generate() async {
+    final signing = nacl.SigningKey.generate();
+    final pair = OpenSSHEd25519KeyPair(
+      Uint8List.fromList(signing.verifyKey.asTypedList),
+      Uint8List.fromList(signing.asTypedList),
+      _comment,
+    );
+    await _storage.write(key: _pemKey, value: pair.toPem());
+  }
+
+  static Future<void> delete() => _storage.delete(key: _pemKey);
+}
+
+class QuickCommand {
+  final String label;
+  final String command;
+
+  const QuickCommand(this.label, this.command);
+
+  Map<String, String> toJson() => {'label': label, 'cmd': command};
+}
+
+/// Per-server settings, remembered host keys and the quick commands.
+class SshPrefs {
+  static const _quickKey = 'ssh_quick_cmds';
+
+  static const defaultQuick = [
+    QuickCommand('docker ps', 'docker ps'),
+    QuickCommand('df -h', 'df -h'),
+    QuickCommand('uptime', 'uptime'),
+  ];
+
+  static Future<String> user(String systemId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('ssh_user_$systemId') ?? '';
+  }
+
+  static Future<int> port(String systemId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt('ssh_port_$systemId') ?? 22;
+  }
+
+  static Future<void> saveServer(String systemId, String user, int port) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ssh_user_$systemId', user);
+    await prefs.setInt('ssh_port_$systemId', port);
+  }
+
+  static Future<String?> hostKey(String host, int port) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('ssh_hostkey_$host:$port');
+  }
+
+  static Future<void> saveHostKey(String host, int port, String fp) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('ssh_hostkey_$host:$port', fp);
+  }
+
+  static Future<void> forgetHostKey(String host, int port) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('ssh_hostkey_$host:$port');
+  }
+
+  static Future<List<QuickCommand>> quick() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_quickKey);
+    if (raw == null) return List.of(defaultQuick);
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .map(
+            (e) => QuickCommand(
+              (e as Map)['label'] as String,
+              e['cmd'] as String,
+            ),
+          )
+          .toList();
+    } catch (_) {
+      return List.of(defaultQuick);
+    }
+  }
+
+  static Future<void> saveQuick(List<QuickCommand> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _quickKey,
+      jsonEncode(list.map((c) => c.toJson()).toList()),
+    );
+  }
+}

@@ -9,6 +9,7 @@ import 'package:beszel_pro/screens/links_tab.dart';
 import 'package:beszel_pro/screens/overview_tab.dart';
 import 'package:beszel_pro/screens/settings_tab.dart';
 import 'package:beszel_pro/screens/setup_screen.dart';
+import 'package:beszel_pro/screens/terminal_tab.dart';
 import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/alert_manager.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
@@ -632,6 +633,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     });
   }
 
+  Widget _settingsButton() {
+    return IconButton(
+      icon: const Icon(Icons.settings_outlined),
+      tooltip: tr('nav_settings'),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: Text(tr('nav_settings'))),
+            body: SettingsTab(systems: _systems),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _alertsButton() {
     return Consumer<AlertManager>(
       builder: (context, alertManager, child) {
@@ -690,7 +706,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ],
           ),
-          actions: [_alertsButton()],
+          actions: [_alertsButton(), _settingsButton()],
         );
       case 1:
         return AppBar(
@@ -719,10 +735,14 @@ class _DashboardScreenState extends State<DashboardScreen>
               onPressed: _showSortSheet,
             ),
             _alertsButton(),
+            _settingsButton(),
           ],
         );
       case 2:
-        return AppBar(title: Text(tr('nav_infra')));
+        return AppBar(
+          title: Text(tr('nav_infra')),
+          actions: [_settingsButton()],
+        );
       case 3:
         return AppBar(
           title: Text(tr('nav_links')),
@@ -735,10 +755,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                 onPressed: () => LinksTab.editMode.value = !editing,
               ),
             ),
+            _settingsButton(),
           ],
         );
       default:
-        return AppBar(title: Text(tr('nav_settings')));
+        return AppBar(
+          title: Text(tr('nav_terminal')),
+          actions: [_settingsButton()],
+        );
     }
   }
 
@@ -774,7 +798,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _buildBody() {
-    if (_tab == 4) return SettingsTab(systems: _systems);
+    if (_tab == 4) return TerminalTab(systems: _systems);
     if (_tab == 3) return const LinksTab();
     if (_tab == 2) return InfraTab(systems: _systems);
     if (_isLoading) return const Center(child: CircularProgressIndicator());
@@ -831,9 +855,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             label: tr('nav_links'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: tr('nav_settings'),
+            icon: const Icon(Icons.terminal_outlined),
+            selectedIcon: const Icon(Icons.terminal),
+            label: tr('nav_terminal'),
           ),
         ],
       ),
