@@ -168,13 +168,16 @@ object HealthCheck {
 
         // 3. Certificates that expire soon.
         var certs = 0
+        val certLines = ArrayList<String>()
         if (heavyDue) {
             for (t in certTargets(c)) {
                 val expires: Long = (try { certExpiry(t.host, t.port) } catch (_: Exception) { null }) ?: continue
                 certs++
                 val days = Math.floor((expires - now) / 86_400_000.0).toInt()
                 if (days > WARN_DAYS) continue
-                problems.add("${t.name}: certificaat " + if (days < 0) "verlopen" else "verloopt over $days dagen")
+                val certText = "${t.name}: certificaat " + if (days < 0) "verlopen" else "verloopt over $days dagen"
+                problems.add(certText)
+                certLines.add(certText)
                 val key = "flutter.cert_notified_${t.host}:${t.port}"
                 val notified = try { fp(c).getString(key, "") } catch (_: Throwable) { "" }
                 if ((force || notified != today) && canNotify) {
@@ -187,7 +190,7 @@ object HealthCheck {
                     fp(c).edit().putString(key, today).apply()
                 }
             }
-            own(c).edit().putLong("heavy_time", now).apply()
+            own(c).edit().putLong("heavy_time", now).putString("cert_lines", certLines.joinToString("\n")).apply()
         }
 
         val sb = StringBuilder()

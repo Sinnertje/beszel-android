@@ -28,6 +28,7 @@ object HubApi {
         val mem: Double?,
         val disk: Double?,
         val temp: Double?,
+        val secUpdates: Int? = null,
     )
 
     fun systems(context: Context): List<Sys> {
@@ -49,6 +50,7 @@ object HubApi {
                     mem = info?.numberOrNull("mp"),
                     disk = info?.numberOrNull("dp"),
                     temp = info?.numberOrNull("dt"),
+                    secUpdates = info?.optJSONArray("pu")?.let { if (it.length() > 1) it.optInt(1) else null },
                 )
             )
         }

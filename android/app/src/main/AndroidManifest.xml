@@ -63,6 +63,17 @@
                 android:resource="@xml/server_widget_info" />
         </receiver>
         <receiver
+            android:name=".AttentionWidgetProvider"
+            android:exported="true"
+            android:label="Haven let op">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/attention_widget_info" />
+        </receiver>
+        <receiver
             android:name=".SummaryWidgetProvider"
             android:exported="true"
             android:label="Haven samenvatting">

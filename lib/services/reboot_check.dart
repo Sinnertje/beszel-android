@@ -1,6 +1,7 @@
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/services/ssh_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Finds out per server whether it needs a restart (a newer kernel is installed
 /// than the one that runs, or the system says `reboot-required`). It asks the
@@ -55,6 +56,15 @@ class RebootCheck {
       );
       results.value = next;
       _last = DateTime.now();
+      // The "Let op" widget reads this (it cannot use SSH itself).
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final names = systems
+            .where((s) => next[s.id] == true)
+            .map((s) => s.name)
+            .join('\n');
+        await prefs.setString('reboot_names', names);
+      } catch (_) {}
     } finally {
       _running = false;
     }

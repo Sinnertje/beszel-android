@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/services/alert_prefs.dart';
+import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/cert_service.dart';
 import 'package:beszel_pro/services/native_bridge.dart';
 import 'package:beszel_pro/services/reboot_check.dart';
@@ -45,6 +46,9 @@ class _AttentionCardState extends State<AttentionCard> {
   static const _maxShown = 5;
   List<CertInfo>? _certs;
   List<String>? _badBackups;
+  List<(String, String, String)> _smartBad = const [];
+  Map<String, int> _updatable = const {};
+  final _api = BeszelApi();
   bool _expanded = false;
 
   @override
@@ -65,6 +69,16 @@ class _AttentionCardState extends State<AttentionCard> {
   Future<void> _load({required bool force}) async {
     CertService.checkCached(force: force).then((c) {
       if (mounted) setState(() => _certs = c);
+    }).catchError((_) {});
+    _api.fetchSmartProblems().then((l) {
+      if (mounted) setState(() => _smartBad = l);
+    }).catchError((_) {});
+    _api.fetchAllContainers().then((all) {
+      final m = <String, int>{};
+      for (final c in all) {
+        if (c.updatable) m[c.systemId] = (m[c.systemId] ?? 0) + 1;
+      }
+      if (mounted) setState(() => _updatable = m);
     }).catchError((_) {});
     NativeBridge.getBackupStatus().then((raw) {
       final bad = <String>[];
@@ -107,6 +121,16 @@ class _AttentionCardState extends State<AttentionCard> {
             '${s.name}: ${why.join(', ')}', open));
       }
     }
+    for (final d in _smartBad) {
+      final sys = widget.systems.where((s) => s.id == d.$1);
+      if (sys.isEmpty) continue;
+      out.add(_Item(
+        Icons.storage,
+        Colors.redAccent,
+        '${sys.first.name}: ${tr('attn_smart', args: [d.$2, d.$3])}',
+        () => widget.onOpenSystem(sys.first),
+      ));
+    }
     for (final s in widget.systems) {
       if (reboot[s.id] == true) {
         out.add(_Item(Icons.restart_alt, Colors.orangeAccent,
@@ -118,6 +142,14 @@ class _AttentionCardState extends State<AttentionCard> {
       if (p.length > 1 && p[1] > 0) {
         out.add(_Item(Icons.security_update_warning, Colors.orangeAccent,
             '${s.name}: ${tr('updates_security', args: ['${p[1]}'])}',
+            () => widget.onOpenInfra(5)));
+      }
+    }
+    for (final s in widget.systems) {
+      final n = _updatable[s.id] ?? 0;
+      if (n > 0) {
+        out.add(_Item(Icons.system_update_alt, Colors.lightBlueAccent,
+            '${s.name}: ${tr('attn_containers', args: ['$n'])}',
             () => widget.onOpenInfra(5)));
       }
     }

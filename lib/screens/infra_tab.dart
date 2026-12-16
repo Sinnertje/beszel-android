@@ -195,6 +195,66 @@ class _InfraTabState extends State<InfraTab> {
     }
   }
 
+  /// Containers for which a newer image exists.
+  Widget _containerUpdatesCard() {
+    final byServer = <String, List<ContainerInfo>>{};
+    for (final c in _containers.where((c) => c.updatable)) {
+      byServer.putIfAbsent(c.systemId, () => []).add(c);
+    }
+    String nameOf(String id) {
+      for (final s in systems) {
+        if (s.id == id) return s.name;
+      }
+      return id;
+    }
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.system_update_alt, color: Colors.lightBlueAccent),
+                const SizedBox(width: 10),
+                Text(
+                  tr('cont_updates_title'),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (byServer.isEmpty)
+              Text(tr('cont_updates_none'), style: const TextStyle(color: Colors.grey))
+            else
+              for (final e in byServer.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    nameOf(e.key),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                for (final c in e.value)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '${c.name}  ·  ${c.image}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.grey, fontSize: 12.5),
+                    ),
+                  ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Servers that need a restart (asked over SSH, only works at home or on VPN).
   Widget _rebootCard() {
     return ValueListenableBuilder<Map<String, bool>>(
@@ -266,6 +326,7 @@ class _InfraTabState extends State<InfraTab> {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
         _rebootCard(),
+        _containerUpdatesCard(),
         if (list.isEmpty)
           Text(tr('updates_none'), style: const TextStyle(color: Colors.grey))
         else

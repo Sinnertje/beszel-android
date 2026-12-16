@@ -149,6 +149,26 @@ class BeszelApi {
     return records.map(SmartDevice.fromRecord).toList();
   }
 
+  /// Disks of all servers whose S.M.A.R.T. state says they are failing:
+  /// (system id, disk name, state).
+  Future<List<(String, String, String)>> fetchSmartProblems() async {
+    final records = await _pb
+        .collection('smart_devices')
+        .getFullList(fields: 'system,name,model,state');
+    final out = <(String, String, String)>[];
+    for (final r in records) {
+      final state = r.getStringValue('state');
+      if (!state.toUpperCase().contains('FAIL')) continue;
+      final model = r.getStringValue('model');
+      out.add((
+        r.getStringValue('system'),
+        model.isNotEmpty ? model : r.getStringValue('name'),
+        state,
+      ));
+    }
+    return out;
+  }
+
   Future<void> refreshSmart(String systemId) async {
     await _pb.send(
       '/api/beszel/smart/refresh',
