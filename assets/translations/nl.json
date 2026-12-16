@@ -333,6 +333,7 @@
   "nav_terminal": "Terminal",
   "term_key_none_short": "Nog geen SSH-sleutel",
   "term_key_menu": "SSH-sleutel",
+  "term_longpress_hint": "Houd een server ingedrukt voor gebruikersnaam en poort",
   "term_key_title": "SSH-sleutel van deze telefoon",
   "term_key_none": "Nog geen sleutel. Maak er een en zet de openbare sleutel op de servers die je wilt gebruiken (in het bestand authorized_keys).",
   "term_key_create": "Sleutel maken",

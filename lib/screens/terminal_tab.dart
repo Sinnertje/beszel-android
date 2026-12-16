@@ -2,7 +2,6 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/terminal_screen.dart';
 import 'package:beszel_pro/services/biometric_service.dart';
 import 'package:beszel_pro/services/ssh_service.dart';
-import 'package:beszel_pro/utils/format.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -164,45 +163,6 @@ class _TerminalTabState extends State<TerminalTab> {
     );
   }
 
-  Widget _miniRing(double percent, String label) {
-    final p = percent.isNaN ? 0.0 : percent.clamp(0.0, 100.0);
-    return Padding(
-      padding: const EdgeInsets.only(left: 6),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CircularProgressIndicator(
-                  value: p / 100,
-                  strokeWidth: 3.5,
-                  color: usageColor(p),
-                  backgroundColor: Colors.white.withValues(alpha: 0.08),
-                ),
-                Text(
-                  '${p.round()}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 9, color: Colors.white54),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _serverRow(System s, ColorScheme scheme) {
     final up = s.isUp;
     final down = s.isDown;
@@ -213,10 +173,11 @@ class _TerminalTabState extends State<TerminalTab> {
         : Colors.white38;
     return InkWell(
       onTap: down ? null : () => _open(s),
+      onLongPress: () => _editServer(s),
       child: Opacity(
         opacity: down ? 0.5 : 1,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
           child: Row(
             children: [
               Container(
@@ -271,16 +232,6 @@ class _TerminalTabState extends State<TerminalTab> {
                   ],
                 ),
               ),
-              if (up) ...[
-                _miniRing(s.cpuPercent, 'CPU'),
-                _miniRing(s.memoryPercent, 'RAM'),
-              ],
-              IconButton(
-                icon: const Icon(Icons.settings_outlined, size: 20),
-                color: Colors.white54,
-                tooltip: tr('term_user'),
-                onPressed: () => _editServer(s),
-              ),
             ],
           ),
         ),
@@ -323,6 +274,15 @@ class _TerminalTabState extends State<TerminalTab> {
                   _serverRow(widget.systems[i], scheme),
                 ],
               ],
+            ),
+          ),
+        if (widget.systems.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+            child: Text(
+              tr('term_longpress_hint'),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: scheme.outline),
             ),
           ),
       ],
