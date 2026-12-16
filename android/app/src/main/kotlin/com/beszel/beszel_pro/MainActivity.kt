@@ -18,6 +18,23 @@ class MainActivity : FlutterFragmentActivity() {
                         DailySummary.sendAsync(applicationContext)
                         result.success(true)
                     }
+                    "getBackupConfig" -> result.success(BackupCheck.getConfig(applicationContext))
+                    "saveBackupConfig" -> {
+                        BackupCheck.saveConfig(applicationContext, (call.arguments as? Map<*, *>) ?: emptyMap<String, Any>())
+                        result.success(true)
+                    }
+                    "getBackupStatus" -> result.success(BackupCheck.status(applicationContext))
+                    "checkBackupNow" -> {
+                        val app = applicationContext
+                        Thread {
+                            val json = try {
+                                BackupCheck.run(app, false)
+                            } catch (_: Throwable) {
+                                ""
+                            }
+                            runOnUiThread { result.success(json) }
+                        }.start()
+                    }
                     "updateLinkWidgets" -> {
                         LinksWidgetProvider.updateAll(applicationContext)
                         result.success(true)

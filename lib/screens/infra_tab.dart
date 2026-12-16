@@ -1,3 +1,4 @@
+import 'package:beszel_pro/widgets/backups_card.dart';
 import 'package:beszel_pro/widgets/certificates_card.dart';
 import 'package:beszel_pro/widgets/disk_forecast_list.dart';
 import 'package:beszel_pro/models/records.dart';
@@ -242,6 +243,8 @@ class _InfraTabState extends State<InfraTab> {
           ),
         _section(context, tr('forecast_title')),
         DiskForecastList(systems: active),
+        _section(context, tr('backup_card_title')),
+        const BackupsCard(),
         _section(context, tr('cert_title')),
         const CertificatesCard(),
         _section(context, tr('infra_top_containers')),

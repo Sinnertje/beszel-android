@@ -24,4 +24,38 @@ class NativeBridge {
       await _channel.invokeMethod('sendSummaryNow');
     } catch (_) {}
   }
+
+  /// Saved settings of the daily backup check (empty map when unavailable).
+  static Future<Map<String, dynamic>> getBackupConfig() async {
+    try {
+      final r = await _channel.invokeMapMethod<String, dynamic>('getBackupConfig');
+      return r ?? <String, dynamic>{};
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  static Future<void> saveBackupConfig(Map<String, dynamic> config) async {
+    try {
+      await _channel.invokeMethod('saveBackupConfig', config);
+    } catch (_) {}
+  }
+
+  /// The last backup check as JSON text ('' when there is none).
+  static Future<String> getBackupStatus() async {
+    try {
+      return await _channel.invokeMethod<String>('getBackupStatus') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Runs the backup check now and returns its JSON result.
+  static Future<String> checkBackupNow() async {
+    try {
+      return await _channel.invokeMethod<String>('checkBackupNow') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
 }

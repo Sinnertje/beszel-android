@@ -373,5 +373,19 @@
   "cert_notify_expired": "Het certificaat van {} is verlopen.",
   "gsearch_hint": "Zoek servers, containers, links",
   "gsearch_none": "Niets gevonden",
-  "gsearch_containers": "CONTAINERS"
+  "gsearch_containers": "CONTAINERS",
+  "backup_title": "Backup-controle",
+  "backup_card_title": "BACKUPS",
+  "backup_hint": "Elke dag om 08:00 vraagt de app aan je Proxmox Backup Server wanneer elke backup het laatst liep. Maak in PBS een alleen-lezen API-token (rol Audit) en typ dat hier in. Je hebt je thuisnetwerk of VPN nodig.",
+  "backup_on": "Elke dag controleren",
+  "backup_url": "PBS-adres",
+  "backup_token_id": "Token-ID (gebruiker@pbs!naam)",
+  "backup_secret": "Token-geheim",
+  "backup_store": "Datastore (leeg = alle)",
+  "backup_hours": "Waarschuwen na (uren)",
+  "backup_check_now": "Nu controleren",
+  "backup_none": "Nog geen controle. Stel het in bij Instellingen > Backup-controle.",
+  "backup_checked": "Gecontroleerd {}",
+  "backup_hours_ago": "{} u geleden",
+  "backup_days_ago": "{} dagen geleden"
 }

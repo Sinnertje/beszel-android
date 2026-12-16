@@ -373,5 +373,19 @@
   "cert_notify_expired": "The certificate of {} has expired.",
   "gsearch_hint": "Search servers, containers, links",
   "gsearch_none": "Nothing found",
-  "gsearch_containers": "CONTAINERS"
+  "gsearch_containers": "CONTAINERS",
+  "backup_title": "Backup check",
+  "backup_card_title": "BACKUPS",
+  "backup_hint": "Once a day at 08:00 the app asks your Proxmox Backup Server when each backup last ran. Create a read-only API token in PBS (role Audit) and type it here. You need your home network or VPN.",
+  "backup_on": "Check daily",
+  "backup_url": "PBS address",
+  "backup_token_id": "Token ID (user@pbs!name)",
+  "backup_secret": "Token secret",
+  "backup_store": "Datastore (empty = all)",
+  "backup_hours": "Warn after (hours)",
+  "backup_check_now": "Check now",
+  "backup_none": "No check yet. Set it up in Settings > Backup check.",
+  "backup_checked": "Checked {}",
+  "backup_hours_ago": "{} h ago",
+  "backup_days_ago": "{} days ago"
 }

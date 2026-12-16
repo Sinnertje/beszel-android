@@ -1,6 +1,7 @@
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/appearance_screen.dart';
+import 'package:beszel_pro/screens/backup_settings_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart';
 import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/user_info_screen.dart';
@@ -72,6 +73,13 @@ class SettingsTab extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => const NotificationSettingsScreen(),
             ),
+          ),
+        ),
+        tile(
+          Icons.backup_outlined,
+          tr('backup_title'),
+          () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const BackupSettingsScreen()),
           ),
         ),
         tile(
