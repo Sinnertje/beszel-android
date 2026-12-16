@@ -632,7 +632,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   /// The menu with three dots: sorting (Overview only) and Settings.
-  Widget _menuButton({bool sort = false, bool sshKey = false}) {
+  Widget _menuButton({
+    bool sort = false,
+    bool sshKey = false,
+    bool infraTabs = false,
+  }) {
     Widget item(IconData icon, String label) => Row(
       children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
     );
@@ -641,10 +645,16 @@ class _DashboardScreenState extends State<DashboardScreen>
       onSelected: (v) {
         if (v == 'sort') _showSortSheet();
         if (v == 'sshkey') TerminalTab.showKeySheet(context);
+        if (v == 'infratabs') InfraTab.showOrderSheet(context);
         if (v == 'settings') _openSettings();
       },
       itemBuilder: (_) => [
         if (sort) PopupMenuItem(value: 'sort', child: item(Icons.sort, tr('sort_by'))),
+        if (infraTabs)
+          PopupMenuItem(
+            value: 'infratabs',
+            child: item(Icons.swap_vert, tr('infra_tabs_menu')),
+          ),
         if (sshKey)
           PopupMenuItem(
             value: 'sshkey',
@@ -746,7 +756,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       case 1:
         return AppBar(
           title: Text(tr('nav_infra')),
-          actions: [_menuButton()],
+          actions: [_menuButton(infraTabs: true)],
         );
       case 2:
         return AppBar(

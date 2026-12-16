@@ -9,6 +9,7 @@ import 'package:beszel_pro/screens/container_detail_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
+import 'package:beszel_pro/services/infra_tabs_prefs.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -22,13 +23,46 @@ class InfraTab extends StatefulWidget {
 
   @override
   State<InfraTab> createState() => _InfraTabState();
+
+  /// Bumped when the order or visibility of the tabs changed.
+  static final ValueNotifier<int> tabsChanged = ValueNotifier<int>(0);
+
+  /// Opens the sheet to reorder and hide the tabs (three-dot menu).
+  static Future<void> showOrderSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _TabsOrderSheet(),
+    );
+  }
+}
+
+String _infraTabName(int id) {
+  switch (id) {
+    case 0:
+      return tr('tab_overview');
+    case 1:
+      return tr('analytics');
+    case 2:
+      return tr('forecast_title');
+    case 3:
+      return tr('tab_backups');
+    case 4:
+      return tr('tab_certs');
+    case 5:
+      return tr('tab_updates');
+    default:
+      return tr('tab_kuma');
+  }
 }
 
 class _InfraTabState extends State<InfraTab> {
   final _api = BeszelApi();
   List<ContainerInfo> _containers = [];
   List<HubAlertEvent> _events = [];
-  int _view = 0; // 0 overview, 1 analytics
+  int _view = 0; // tab id, see InfraTabsPrefs
+  List<int> _tabs = List.of(InfraTabsPrefs.allIds);
 
   List<System> get systems => widget.systems;
 
@@ -36,6 +70,23 @@ class _InfraTabState extends State<InfraTab> {
   void initState() {
     super.initState();
     _load();
+    _loadTabs(first: true);
+    InfraTab.tabsChanged.addListener(_loadTabs);
+  }
+
+  @override
+  void dispose() {
+    InfraTab.tabsChanged.removeListener(_loadTabs);
+    super.dispose();
+  }
+
+  Future<void> _loadTabs({bool first = false}) async {
+    final tabs = await InfraTabsPrefs.visible();
+    if (!mounted) return;
+    setState(() {
+      _tabs = tabs;
+      if (first || !tabs.contains(_view)) _view = tabs.first;
+    });
   }
 
   Future<void> _load() async {
@@ -82,22 +133,14 @@ class _InfraTabState extends State<InfraTab> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             children: [
-              for (final e in [
-                MapEntry(0, tr('tab_overview')),
-                MapEntry(1, tr('analytics')),
-                MapEntry(2, tr('forecast_title')),
-                MapEntry(3, tr('tab_backups')),
-                MapEntry(4, tr('tab_certs')),
-                MapEntry(5, tr('tab_updates')),
-                MapEntry(6, tr('tab_kuma')),
-              ])
+              for (final id in _tabs)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(e.value),
-                    selected: _view == e.key,
+                    label: Text(_infraTabName(id)),
+                    selected: _view == id,
                     showCheckmark: false,
-                    onSelected: (_) => setState(() => _view = e.key),
+                    onSelected: (_) => setState(() => _view = id),
                   ),
                 ),
             ],
@@ -550,6 +593,140 @@ class _InfraTabState extends State<InfraTab> {
                 minHeight: 6,
                 color: color,
                 backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Bottom sheet: drag tabs into the order you want, switch tabs off to hide.
+class _TabsOrderSheet extends StatefulWidget {
+  const _TabsOrderSheet();
+
+  @override
+  State<_TabsOrderSheet> createState() => _TabsOrderSheetState();
+}
+
+class _TabsOrderSheetState extends State<_TabsOrderSheet> {
+  List<int> _order = List.of(InfraTabsPrefs.allIds);
+  Set<int> _hidden = {};
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final o = await InfraTabsPrefs.order();
+    final h = await InfraTabsPrefs.hidden();
+    if (mounted) {
+      setState(() {
+        _order = o;
+        _hidden = h;
+        _loaded = true;
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    await InfraTabsPrefs.save(_order, _hidden);
+    InfraTab.tabsChanged.value++;
+  }
+
+  Future<void> _reset() async {
+    await InfraTabsPrefs.reset();
+    InfraTab.tabsChanged.value++;
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr('infra_tabs_title'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr('infra_tabs_hint'),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 8),
+            if (!_loaded)
+              const LinearProgressIndicator()
+            else
+              Flexible(
+                child: ReorderableListView.builder(
+                  shrinkWrap: true,
+                  buildDefaultDragHandles: false,
+                  itemCount: _order.length,
+                  onReorder: (from, to) {
+                    setState(() {
+                      if (to > from) to -= 1;
+                      _order.insert(to, _order.removeAt(from));
+                    });
+                    _save();
+                  },
+                  itemBuilder: (context, i) {
+                    final id = _order[i];
+                    final visible = !_hidden.contains(id);
+                    return ListTile(
+                      key: ValueKey(id),
+                      contentPadding: EdgeInsets.zero,
+                      leading: ReorderableDragStartListener(
+                        index: i,
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(Icons.drag_handle, color: Colors.white54),
+                        ),
+                      ),
+                      title: Text(
+                        _infraTabName(id),
+                        style: TextStyle(
+                          color: visible ? null : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: Switch(
+                        value: visible,
+                        onChanged: (v) {
+                          final shown = _order
+                              .where((e) => !_hidden.contains(e))
+                              .length;
+                          if (!v && shown <= 1) return; // keep at least one
+                          setState(() {
+                            if (v) {
+                              _hidden.remove(id);
+                            } else {
+                              _hidden.add(id);
+                            }
+                          });
+                          _save();
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton.icon(
+                onPressed: _reset,
+                icon: const Icon(Icons.restart_alt),
+                label: Text(tr('infra_tabs_reset')),
               ),
             ),
           ],

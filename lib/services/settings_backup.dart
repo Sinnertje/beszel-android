@@ -21,6 +21,8 @@ class SettingsBackup {
     'pb_home_url',
     'dashboard_sort',
     'ssh_quick_cmds',
+    'infra_tab_order',
+    'infra_tab_hidden',
   };
   static const _prefixes = ['ssh_user_', 'ssh_port_'];
   static const _version = 1;
