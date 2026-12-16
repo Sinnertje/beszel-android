@@ -9,6 +9,7 @@ class AppLanguage {
 
 const supportedLanguages = <AppLanguage>[
   AppLanguage(Locale('en'), '🇺🇸 English'),
+  AppLanguage(Locale('nl'), '🇳🇱 Nederlands'),
   AppLanguage(Locale('ru'), '🇷🇺 Русский'),
   AppLanguage(Locale('uz'), '🇺🇿 Oʻzbekcha'),
   AppLanguage(Locale('zh', 'CN'), '🇨🇳 简体中文'),

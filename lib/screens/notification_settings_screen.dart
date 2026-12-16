@@ -1,4 +1,5 @@
 import 'package:beszel_pro/services/native_bridge.dart';
+import 'package:beszel_pro/services/notification_service.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,6 +21,7 @@ class _NotificationSettingsScreenState
   bool _summaryOn = false;
   int _summaryTime = 8 * 60;
   bool _loaded = false;
+  DateTime? _maintUntil;
 
   @override
   void initState() {
@@ -29,8 +31,10 @@ class _NotificationSettingsScreenState
 
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
+    final maint = await Maintenance.globalUntil();
     if (!mounted) return;
     setState(() {
+      _maintUntil = maint;
       _quietOn = p.getBool('quiet_on') ?? false;
       _quietStart = p.getInt('quiet_start_min') ?? 23 * 60;
       _quietEnd = p.getInt('quiet_end_min') ?? 7 * 60;
@@ -52,6 +56,19 @@ class _NotificationSettingsScreenState
     );
     if (t == null) return null;
     return t.hour * 60 + t.minute;
+  }
+
+  String _maintText() {
+    final u = _maintUntil;
+    if (u == null) return tr('maint_off');
+    if (Maintenance.isForever(u)) return tr('maint_until_off');
+    return tr('maint_until', args: [DateFormat('d MMM HH:mm').format(u)]);
+  }
+
+  Future<void> _setMaint(Duration? d, {bool untilOff = false}) async {
+    await Maintenance.setGlobal(d, untilOff: untilOff);
+    final u = await Maintenance.globalUntil();
+    if (mounted) setState(() => _maintUntil = u);
   }
 
   Future<void> _saveSummary() async {
@@ -76,6 +93,49 @@ class _NotificationSettingsScreenState
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                card([
+                  ListTile(
+                    leading: Icon(
+                      Icons.build_circle_outlined,
+                      color: _maintUntil == null
+                          ? scheme.primary
+                          : Colors.orangeAccent,
+                    ),
+                    title: Text(tr('maint_title')),
+                    subtitle: Text('${tr('maint_hint')}\n${_maintText()}'),
+                    isThreeLine: true,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        ActionChip(
+                          label: Text(tr('maint_1h')),
+                          onPressed: () => _setMaint(const Duration(hours: 1)),
+                        ),
+                        ActionChip(
+                          label: Text(tr('maint_4h')),
+                          onPressed: () => _setMaint(const Duration(hours: 4)),
+                        ),
+                        ActionChip(
+                          label: Text(tr('maint_24h')),
+                          onPressed: () => _setMaint(const Duration(hours: 24)),
+                        ),
+                        ActionChip(
+                          label: Text(tr('maint_forever')),
+                          onPressed: () => _setMaint(null, untilOff: true),
+                        ),
+                        if (_maintUntil != null)
+                          ActionChip(
+                            label: Text(tr('maint_stop')),
+                            onPressed: () => _setMaint(null),
+                          ),
+                      ],
+                    ),
+                  ),
+                ]),
                 card([
                   SwitchListTile(
                     title: Text(tr('quiet_hours')),

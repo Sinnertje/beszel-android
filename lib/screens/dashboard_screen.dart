@@ -4,8 +4,10 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
+import 'package:beszel_pro/screens/global_search_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
 import 'package:beszel_pro/screens/links_tab.dart';
+import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/overview_tab.dart';
 import 'package:beszel_pro/screens/settings_tab.dart';
 import 'package:beszel_pro/screens/setup_screen.dart';
@@ -13,6 +15,7 @@ import 'package:beszel_pro/screens/terminal_tab.dart';
 import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/alert_manager.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
+import 'package:beszel_pro/services/cert_service.dart';
 import 'package:beszel_pro/services/biometric_service.dart';
 import 'package:beszel_pro/services/favorites_service.dart';
 import 'package:beszel_pro/services/notification_service.dart';
@@ -109,10 +112,13 @@ class _DashboardScreenState extends State<DashboardScreen>
         orElse: () => SortOption.name,
       );
       NotificationService().initialize();
+      Maintenance.refresh();
       AlertManager().loadAlerts();
       FavoritesService().addListener(_onFavoritesChanged);
       FavoritesService().load();
       await _fetchSystems();
+      _lastCertCheck = DateTime.now();
+      CertService.checkAndNotify().catchError((_) {});
       _subscribeToRealtime();
       _subscribeToHubAlerts();
       _pollingTimer = Timer.periodic(
@@ -213,7 +219,15 @@ class _DashboardScreenState extends State<DashboardScreen>
     }).toList();
   }
 
+  DateTime? _lastCertCheck;
+
   Future<void> _pollSystems() async {
+    Maintenance.refresh();
+    final last = _lastCertCheck;
+    if (last == null || DateTime.now().difference(last).inHours >= 6) {
+      _lastCertCheck = DateTime.now();
+      CertService.checkAndNotify().catchError((_) {});
+    }
     try {
       final newSystems = await _api.fetchSystems();
       if (!mounted) return;
@@ -367,6 +381,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               title: title,
               body: body,
               critical: event.name == 'Status',
+              systemId: event.systemId,
             );
             AlertManager().addAlert(title, body, 'error', systemName);
           });
@@ -442,6 +457,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       title: title,
       body: body,
       critical: level == 'error',
+      systemId: s.id,
     );
     AlertManager().addAlert(title, body, level, s.name);
   }
@@ -633,6 +649,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     });
   }
 
+  void _showMaintenance() {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NotificationSettingsScreen()),
+    );
+  }
+
   Widget _settingsButton() {
     return IconButton(
       icon: const Icon(Icons.settings_outlined),
@@ -706,7 +728,32 @@ class _DashboardScreenState extends State<DashboardScreen>
               ),
             ],
           ),
-          actions: [_alertsButton(), _settingsButton()],
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.search),
+              tooltip: tr('search'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => GlobalSearchScreen(systems: _systems),
+                ),
+              ),
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable: Maintenance.active,
+              builder: (_, on, _) => on
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.build_circle_outlined,
+                        color: Colors.orangeAccent,
+                      ),
+                      tooltip: tr('maint_title'),
+                      onPressed: _showMaintenance,
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            _alertsButton(),
+            _settingsButton(),
+          ],
         );
       case 1:
         return AppBar(

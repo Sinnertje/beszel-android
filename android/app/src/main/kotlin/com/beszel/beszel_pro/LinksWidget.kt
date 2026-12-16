@@ -18,6 +18,15 @@ import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
+import java.util.concurrent.ConcurrentHashMap
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 /** Reads the links the Flutter app keeps in SharedPreferences (`links_v2`). */
 object LinksData {
@@ -66,6 +75,19 @@ class LinksWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         for (id in appWidgetIds) draw(context, appWidgetManager, id)
+        val withStatus = appWidgetIds.filter { statusOn(context, it) }
+        if (withStatus.isNotEmpty()) {
+            val pending = goAsync()
+            Thread {
+                try {
+                    refreshStatus(context, withStatus)
+                    for (id in withStatus) draw(context, appWidgetManager, id)
+                } catch (_: Throwable) {
+                } finally {
+                    pending.finish()
+                }
+            }.start()
+        }
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -82,6 +104,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
         for (id in appWidgetIds) {
             edit.remove(KEY_SOURCE + id)
             edit.remove(KEY_STYLE + id)
+            edit.remove(KEY_STATUS + id)
         }
         edit.apply()
     }
@@ -90,8 +113,96 @@ class LinksWidgetProvider : AppWidgetProvider() {
         const val PREFS = "haven_links_widget_prefs"
         const val KEY_SOURCE = "source_"
         const val KEY_STYLE = "style_"
+        const val KEY_STATUS = "status_"
         private const val CELLS_PER_ROW = 6
         private const val MAX_ROWS = 5
+
+
+        /** url -> 1 reachable, 0 not reachable, -1 unknown (home-only address while away). */
+        private val statusCache = ConcurrentHashMap<String, Int>()
+
+        fun statusOn(context: Context, id: Int): Boolean =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_STATUS + id, false)
+
+        private fun isPrivateHost(host: String): Boolean {
+            val h = host.lowercase()
+            return h.startsWith("192.168.") || h.startsWith("10.") || h.startsWith("172.16.") ||
+                h.startsWith("172.17.") || h.startsWith("172.18.") || h.startsWith("172.19.") ||
+                h.startsWith("172.2") || h.startsWith("172.30.") || h.startsWith("172.31.") ||
+                h.endsWith(".lan") || h.endsWith(".local") || h.endsWith(".internal") ||
+                h.endsWith(".home.arpa") || !h.contains(".")
+        }
+
+        private fun check(url: String): Int {
+            val u = url.trim()
+            val full = if (u.contains("://")) u else "https://$u"
+            var host = ""
+            return try {
+                val target = URL(full)
+                host = target.host
+                val conn = target.openConnection() as HttpURLConnection
+                if (conn is HttpsURLConnection) {
+                    val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
+                        override fun checkClientTrusted(chain: Array<X509Certificate>?, authType: String?) {}
+                        override fun checkServerTrusted(chain: Array<X509Certificate>?, authType: String?) {}
+                        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+                    })
+                    val ctx = SSLContext.getInstance("TLS")
+                    ctx.init(null, trustAll, SecureRandom())
+                    conn.sslSocketFactory = ctx.socketFactory
+                    conn.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
+                }
+                conn.connectTimeout = 3000
+                conn.readTimeout = 3000
+                conn.instanceFollowRedirects = false
+                conn.requestMethod = "GET"
+                conn.responseCode // any answer means the service is up
+                conn.disconnect()
+                1
+            } catch (_: Throwable) {
+                if (host.isNotEmpty() && isPrivateHost(host)) -1 else 0
+            }
+        }
+
+        /** Checks every link of the given widgets (in parallel, 3 s each). Call from a background thread. */
+        fun refreshStatus(context: Context, ids: List<Int>) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val all = LinksData.read(context).second
+            val urls = HashSet<String>()
+            for (id in ids) {
+                val source = prefs.getString(KEY_SOURCE + id, "starred") ?: "starred"
+                val chosen = when {
+                    source == "all" -> all
+                    source.startsWith("group:") -> all.filter { it.group == source.removePrefix("group:") }
+                    else -> all.filter { it.starred }
+                }
+                chosen.forEach { urls.add(it.url) }
+            }
+            val threads = urls.map { url ->
+                Thread { statusCache[url] = check(url) }.also { it.start() }
+            }
+            for (t in threads) t.join(5000)
+        }
+
+        private fun withDot(bmp: Bitmap, state: Int?): Bitmap {
+            val size = 144
+            val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            val left = (size - bmp.width) / 2f
+            val top = (size - bmp.height) / 2f
+            canvas.drawBitmap(bmp, left, top, null)
+            val color = when (state) {
+                1 -> Color.parseColor("#2ECC71")
+                0 -> Color.parseColor("#FF4D4D")
+                else -> Color.parseColor("#8A8A90")
+            }
+            val r = 20f
+            val cx = size - r - 2f
+            val cy = size - r - 2f
+            canvas.drawCircle(cx, cy, r + 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.BLACK })
+            canvas.drawCircle(cx, cy, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+            return out
+        }
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -112,6 +223,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val source = prefs.getString(KEY_SOURCE + id, "starred") ?: "starred"
             val icons = (prefs.getString(KEY_STYLE + id, "full") ?: "full") == "icons"
+            val showStatus = prefs.getBoolean(KEY_STATUS + id, false)
             val isGroup = source.startsWith("group:")
             val groupName = source.removePrefix("group:")
 
@@ -176,7 +288,8 @@ class LinksWidgetProvider : AppWidgetProvider() {
                     }
                     val link = shown[itemIndex]
                     views.setViewVisibility(cell, View.VISIBLE)
-                    views.setImageViewBitmap(img, logoBitmap(context, link))
+                    val logo = logoBitmap(context, link)
+                    views.setImageViewBitmap(img, if (showStatus) withDot(logo, statusCache[link.url]) else logo)
                     views.setTextViewText(txt, link.name)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         views.setViewLayoutWidth(img, iconDp, TypedValue.COMPLEX_UNIT_DIP)

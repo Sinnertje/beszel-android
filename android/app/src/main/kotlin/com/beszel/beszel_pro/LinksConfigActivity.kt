@@ -85,20 +85,38 @@ class LinksConfigActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Uiterlijk")
             .setItems(arrayOf("Logo en naam", "Alleen logo's")) { _, which ->
-                save(sourceKey, if (which == 0) "full" else "icons")
+                askStatus(sourceKey, if (which == 0) "full" else "icons")
             }
             .setNegativeButton("Annuleren", null)
             .show()
     }
 
-    private fun save(source: String, style: String) {
+    private fun askStatus(sourceKey: String, style: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Status-bolletje bij elk logo?")
+            .setMessage("Groen = bereikbaar, rood = niet bereikbaar, grijs = onbekend (bijvoorbeeld een thuisadres terwijl je onderweg bent). Wordt ongeveer elke 30 minuten ververst.")
+            .setItems(arrayOf("Nee", "Ja")) { _, which -> save(sourceKey, style, which == 1) }
+            .setNegativeButton("Annuleren", null)
+            .show()
+    }
+
+    private fun save(source: String, style: String, status: Boolean) {
         getSharedPreferences(LinksWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
             .putString(LinksWidgetProvider.KEY_SOURCE + appWidgetId, source)
             .putString(LinksWidgetProvider.KEY_STYLE + appWidgetId, style)
+            .putBoolean(LinksWidgetProvider.KEY_STATUS + appWidgetId, status)
             .apply()
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
         // The system sends no update after a settings screen, so draw it here.
         LinksWidgetProvider.draw(this, AppWidgetManager.getInstance(this), appWidgetId)
+        if (status) {
+            val ctx = applicationContext
+            val wid = appWidgetId
+            Thread {
+                LinksWidgetProvider.refreshStatus(ctx, listOf(wid))
+                LinksWidgetProvider.draw(ctx, AppWidgetManager.getInstance(ctx), wid)
+            }.start()
+        }
         finish()
     }
 }

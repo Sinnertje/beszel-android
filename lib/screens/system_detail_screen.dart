@@ -7,6 +7,7 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/container_detail_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/services/beszel_api.dart';
+import 'package:beszel_pro/services/notification_service.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
 import 'package:beszel_pro/utils/forecast.dart';
 import 'package:beszel_pro/utils/format.dart';
@@ -75,6 +76,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _loadSnooze();
     _init();
   }
 
@@ -423,6 +425,58 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
 
   // ---------------------------------------------------------------- build
 
+  DateTime? _snoozeUntil;
+
+  Future<void> _loadSnooze() async {
+    final u = await Maintenance.serverUntil(widget.system.id);
+    if (mounted) setState(() => _snoozeUntil = u);
+  }
+
+  Future<void> _snooze(Duration? d, {bool untilOff = false}) async {
+    await Maintenance.setServer(widget.system.id, d, untilOff: untilOff);
+    await _loadSnooze();
+  }
+
+  void _showSnoozeSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) {
+        Widget opt(String label, Duration? d, {bool untilOff = false}) {
+          return ListTile(
+            title: Text(label),
+            onTap: () {
+              Navigator.pop(ctx);
+              _snooze(d, untilOff: untilOff);
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  tr('snooze_title', args: [_system.name]),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              opt(tr('maint_1h'), const Duration(hours: 1)),
+              opt(tr('maint_4h'), const Duration(hours: 4)),
+              opt(tr('maint_24h'), const Duration(hours: 24)),
+              opt(tr('maint_forever'), null, untilOff: true),
+              if (_snoozeUntil != null) opt(tr('maint_stop'), null),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_initialLoading) {
@@ -441,6 +495,18 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           return Scaffold(
             appBar: AppBar(
               titleSpacing: 0,
+              actions: [
+                IconButton(
+                  icon: Icon(
+                    _snoozeUntil == null
+                        ? Icons.notifications_none
+                        : Icons.notifications_off,
+                    color: _snoozeUntil == null ? null : Colors.orangeAccent,
+                  ),
+                  tooltip: tr('snooze_tooltip'),
+                  onPressed: _showSnoozeSheet,
+                ),
+              ],
               title: Row(
                 children: [
                   osIcon(_details?.os ?? _system.os),
