@@ -2,6 +2,7 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/terminal_screen.dart';
 import 'package:beszel_pro/services/biometric_service.dart';
 import 'package:beszel_pro/services/ssh_service.dart';
+import 'package:beszel_pro/utils/format.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,11 +34,37 @@ class _TerminalTabState extends State<TerminalTab> {
   String? _publicKey;
   bool _loaded = false;
 
+  /// `user@host:port` per system id, shown under the server name.
+  final Map<String, String> _labels = {};
+
   @override
   void initState() {
     super.initState();
     _loadKey();
+    _loadLabels();
     TerminalTab.keyChanged.addListener(_loadKey);
+  }
+
+  @override
+  void didUpdateWidget(covariant TerminalTab old) {
+    super.didUpdateWidget(old);
+    if (old.systems.length != widget.systems.length) _loadLabels();
+  }
+
+  Future<void> _loadLabels() async {
+    final map = <String, String>{};
+    for (final s in widget.systems) {
+      final user = await SshPrefs.user(s.id);
+      final port = await SshPrefs.port(s.id);
+      map[s.id] = '${user.isEmpty ? '' : '$user@'}${s.host}:$port';
+    }
+    if (mounted) {
+      setState(() {
+        _labels
+          ..clear()
+          ..addAll(map);
+      });
+    }
   }
 
   @override
@@ -98,6 +125,7 @@ class _TerminalTabState extends State<TerminalTab> {
       user.text.trim(),
       int.tryParse(port.text.trim()) ?? 22,
     );
+    await _loadLabels();
     return true;
   }
 
@@ -136,6 +164,130 @@ class _TerminalTabState extends State<TerminalTab> {
     );
   }
 
+  Widget _miniRing(double percent, String label) {
+    final p = percent.isNaN ? 0.0 : percent.clamp(0.0, 100.0);
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CircularProgressIndicator(
+                  value: p / 100,
+                  strokeWidth: 3.5,
+                  color: usageColor(p),
+                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                ),
+                Text(
+                  '${p.round()}',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 9, color: Colors.white54),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _serverRow(System s, ColorScheme scheme) {
+    final up = s.isUp;
+    final down = s.isDown;
+    final Color tone = up
+        ? Colors.greenAccent
+        : down
+        ? Colors.redAccent
+        : Colors.white38;
+    return InkWell(
+      onTap: down ? null : () => _open(s),
+      child: Opacity(
+        opacity: down ? 0.5 : 1,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: tone.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.terminal, color: tone, size: 22),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            s.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: tone,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _labels[s.id] ?? s.host,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontFamily: 'monospace',
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (up) ...[
+                _miniRing(s.cpuPercent, 'CPU'),
+                _miniRing(s.memoryPercent, 'RAM'),
+              ],
+              IconButton(
+                icon: const Icon(Icons.settings_outlined, size: 20),
+                color: Colors.white54,
+                tooltip: tr('term_user'),
+                onPressed: () => _editServer(s),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -154,27 +306,23 @@ class _TerminalTabState extends State<TerminalTab> {
               onTap: () => TerminalTab.showKeySheet(context),
             ),
           ),
-        for (final s in widget.systems)
+        if (widget.systems.isNotEmpty)
           Card(
-            margin: const EdgeInsets.only(bottom: 10),
+            margin: EdgeInsets.zero,
             elevation: 0,
-            child: ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-              leading: Icon(Icons.terminal, color: scheme.primary),
-              title: Text(
-                s.name,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(
-                s.host,
-                style: TextStyle(color: scheme.onSurfaceVariant),
-              ),
-              trailing: IconButton(
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: tr('term_user'),
-                onPressed: () => _editServer(s),
-              ),
-              onTap: () => _open(s),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < widget.systems.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      indent: 72,
+                      color: scheme.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  _serverRow(widget.systems[i], scheme),
+                ],
+              ],
             ),
           ),
       ],
