@@ -22,6 +22,11 @@ class SettingsBackup {
     'dashboard_sort',
     'ssh_quick_cmds',
     'infra_tab_order',
+    'own_notif_down',
+    'own_notif_load',
+    'own_notif_disk',
+    'own_notif_hub',
+    'bg_check_on',
     'infra_tab_hidden',
   };
   static const _prefixes = ['ssh_user_', 'ssh_port_'];

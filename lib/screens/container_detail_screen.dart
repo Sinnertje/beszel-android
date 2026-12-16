@@ -35,6 +35,9 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
   String? _error;
   bool _showLogs = false;
   Future<String>? _logs;
+  final _logSearch = TextEditingController();
+  String _logQuery = '';
+  bool _logErrorsOnly = false;
   int _request = 0;
 
   static const _ranges = [
@@ -44,6 +47,12 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
     ChartRange.week,
     ChartRange.month,
   ];
+
+  @override
+  void dispose() {
+    _logSearch.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -368,6 +377,13 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
     ];
   }
 
+  static final _errorWords = RegExp(
+    r'error|fail|fatal|exception|panic|critical|warn',
+    caseSensitive: false,
+  );
+
+  /// Logs with a search box. Only lines with the search text are shown, and the
+  /// "Errors" chip keeps only lines that look like errors or warnings.
   Widget _logsView() {
     return FutureBuilder<String>(
       future: _logs,
@@ -385,17 +401,109 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
           );
         }
         final text = snap.data ?? '';
-        return Card(
-          elevation: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: SelectableText(
-              text.isEmpty ? '-' : text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+        final all = text.split('\n');
+        final q = _logQuery.trim().toLowerCase();
+        final filtering = q.isNotEmpty || _logErrorsOnly;
+        final lines = !filtering
+            ? all
+            : all.where((l) {
+                if (_logErrorsOnly && !_errorWords.hasMatch(l)) return false;
+                if (q.isNotEmpty && !l.toLowerCase().contains(q)) return false;
+                return true;
+              }).toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _logSearch,
+              autocorrect: false,
+              decoration: InputDecoration(
+                hintText: tr('logs_search'),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _logQuery.isEmpty
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.close),
+                        onPressed: () {
+                          _logSearch.clear();
+                          setState(() => _logQuery = '');
+                        },
+                      ),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _logQuery = v),
             ),
-          ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                FilterChip(
+                  label: Text(tr('logs_errors')),
+                  selected: _logErrorsOnly,
+                  showCheckmark: false,
+                  onSelected: (v) => setState(() => _logErrorsOnly = v),
+                ),
+                const SizedBox(width: 12),
+                if (filtering)
+                  Text(
+                    tr('logs_matches', args: ['${lines.length}']),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 0,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: lines.isEmpty || text.isEmpty
+                      ? Text(filtering ? tr('logs_none') : '-')
+                      : SelectableText.rich(
+                          TextSpan(
+                            children: _highlight(lines.join('\n'), q),
+                            style: const TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
+  }
+
+  /// Splits [text] so that every occurrence of [q] gets a yellow background.
+  List<TextSpan> _highlight(String text, String q) {
+    if (q.isEmpty) return [TextSpan(text: text)];
+    final lower = text.toLowerCase();
+    final spans = <TextSpan>[];
+    var i = 0;
+    while (true) {
+      final j = lower.indexOf(q, i);
+      if (j < 0) {
+        spans.add(TextSpan(text: text.substring(i)));
+        break;
+      }
+      if (j > i) spans.add(TextSpan(text: text.substring(i, j)));
+      spans.add(
+        TextSpan(
+          text: text.substring(j, j + q.length),
+          style: const TextStyle(
+            backgroundColor: Color(0x66FFD54F),
+            color: Colors.white,
+          ),
+        ),
+      );
+      i = j + q.length;
+    }
+    return spans;
   }
 }

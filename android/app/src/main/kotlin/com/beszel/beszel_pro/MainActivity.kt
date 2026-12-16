@@ -76,6 +76,21 @@ class MainActivity : FlutterFragmentActivity() {
                         val label = call.argument<String>("label") ?: tab
                         result.success(pinShortcut(tab, label))
                     }
+                    "scheduleHealthCheck" -> {
+                        HealthCheck.schedule(applicationContext)
+                        result.success(true)
+                    }
+                    "runHealthCheckNow" -> {
+                        val app = applicationContext
+                        Thread {
+                            val text = try {
+                                HealthCheck.run(app, true)
+                            } catch (e: Throwable) {
+                                "Fout: ${e.message}"
+                            }
+                            runOnUiThread { result.success(text) }
+                        }.start()
+                    }
                     "getBackupConfig" -> result.success(BackupCheck.getConfig(applicationContext))
                     "saveBackupConfig" -> {
                         BackupCheck.saveConfig(applicationContext, (call.arguments as? Map<*, *>) ?: emptyMap<String, Any>())

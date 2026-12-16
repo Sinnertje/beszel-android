@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/services/alert_prefs.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/global_search_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
@@ -113,6 +114,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       _applyStartTab();
       Maintenance.refresh();
       AlertManager().loadAlerts();
+      await Future.wait([OwnAlerts.load(), DiskAlarms.load()]);
+      NativeBridge.scheduleHealthCheck();
       FavoritesService().addListener(_onFavoritesChanged);
       FavoritesService().load();
       await _fetchSystems();
@@ -383,13 +386,15 @@ class _DashboardScreenState extends State<DashboardScreen>
                 : event.systemName;
             final title = tr('hub_alert_title', args: [systemName]);
             final body = describeHubAlert(event);
-            NotificationService().showNotification(
-              id: event.id.hashCode,
-              title: title,
-              body: body,
-              critical: event.name == 'Status',
-              systemId: event.systemId,
-            );
+            if (OwnAlerts.isOn('hub')) {
+              NotificationService().showNotification(
+                id: event.id.hashCode,
+                title: title,
+                body: body,
+                critical: event.name == 'Status',
+                systemId: event.systemId,
+              );
+            }
             AlertManager().addAlert(title, body, 'error', systemName);
           });
     } catch (e) {
@@ -407,7 +412,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _evaluate(
       s,
       'down',
-      s.isDown,
+      s.isDown && OwnAlerts.isOn('down'),
       tr('alert_system_down_title'),
       tr('alert_system_down_body', args: [s.name]),
       'error',
@@ -416,7 +421,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _evaluate(
       s,
       'cpu',
-      s.cpuPercent > 80,
+      s.cpuPercent > 80 && OwnAlerts.isOn('load'),
       tr('alert_high_cpu_title'),
       tr('alert_high_cpu_body', args: [s.name, s.cpuPercent.toStringAsFixed(1)]),
       'warning',
@@ -424,7 +429,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _evaluate(
       s,
       'ram',
-      s.memoryPercent > 80,
+      s.memoryPercent > 80 && OwnAlerts.isOn('load'),
       tr('alert_high_ram_title'),
       tr(
         'alert_high_ram_body',
@@ -432,17 +437,31 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       'warning',
     );
-    _evaluate(
-      s,
-      'disk',
-      s.diskPercent > 80,
-      tr('alert_high_disk_title'),
-      tr(
+    final diskLimit = DiskAlarms.limit(s.id);
+    if (OwnAlerts.isOn('disk') && diskLimit > 0) _checkDisk(s, diskLimit);
+  }
+
+  /// Disk alarm with a limit per server. The background check uses the same
+  /// "already told" marker, so you get one notification, not two.
+  void _checkDisk(System s, int limit) {
+    final active = DiskAlarms.isActive(s.id);
+    if (s.diskPercent >= limit && !active) {
+      DiskAlarms.setActive(s.id, true);
+      final title = tr('alert_high_disk_title');
+      final body = tr(
         'alert_high_disk_body',
         args: [s.name, s.diskPercent.toStringAsFixed(1)],
-      ),
-      'warning',
-    );
+      );
+      NotificationService().showNotification(
+        id: '${s.id}:disk'.hashCode,
+        title: title,
+        body: body,
+        systemId: s.id,
+      );
+      AlertManager().addAlert(title, body, 'warning', s.name);
+    } else if (s.diskPercent < limit - 2 && active) {
+      DiskAlarms.setActive(s.id, false);
+    }
   }
 
   void _evaluate(

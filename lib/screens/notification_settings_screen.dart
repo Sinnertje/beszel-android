@@ -1,3 +1,5 @@
+import 'package:beszel_pro/screens/disk_alarm_screen.dart';
+import 'package:beszel_pro/services/alert_prefs.dart';
 import 'package:beszel_pro/services/native_bridge.dart';
 import 'package:beszel_pro/services/notification_service.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -22,6 +24,8 @@ class _NotificationSettingsScreenState
   bool _weeklyOn = false;
   int _summaryTime = 8 * 60;
   bool _loaded = false;
+  bool _bgOn = true;
+  bool _bgRunning = false;
   DateTime? _maintUntil;
 
   @override
@@ -33,6 +37,7 @@ class _NotificationSettingsScreenState
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
     final maint = await Maintenance.globalUntil();
+    await OwnAlerts.load();
     if (!mounted) return;
     setState(() {
       _maintUntil = maint;
@@ -42,6 +47,7 @@ class _NotificationSettingsScreenState
       _summaryOn = p.getBool('daily_summary_on') ?? false;
       _weeklyOn = p.getBool('weekly_summary_on') ?? false;
       _summaryTime = p.getInt('daily_summary_min') ?? 8 * 60;
+      _bgOn = p.getBool('bg_check_on') ?? true;
       _loaded = true;
     });
   }
@@ -86,6 +92,42 @@ class _NotificationSettingsScreenState
     await p.setBool('weekly_summary_on', _weeklyOn);
     await NativeBridge.scheduleWeeklySummary();
   }
+
+  Future<void> _setBg(bool v) async {
+    setState(() => _bgOn = v);
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('bg_check_on', v);
+    await NativeBridge.scheduleHealthCheck();
+  }
+
+  Future<void> _runBgNow() async {
+    setState(() => _bgRunning = true);
+    final text = await NativeBridge.runHealthCheckNow();
+    if (!mounted) return;
+    setState(() => _bgRunning = false);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        content: Text(text.isEmpty ? '-' : text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ownSwitch(String kind, String title, String hint) => SwitchListTile(
+    title: Text(title),
+    subtitle: Text(hint),
+    value: OwnAlerts.isOn(kind),
+    onChanged: (v) async {
+      await OwnAlerts.set(kind, v);
+      if (mounted) setState(() {});
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -143,6 +185,48 @@ class _NotificationSettingsScreenState
                           ),
                       ],
                     ),
+                  ),
+                ]),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+                  child: Text(
+                    tr('own_alerts_hint'),
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                card([
+                  _ownSwitch('down', tr('own_down'), tr('own_down_hint')),
+                  _ownSwitch('load', tr('own_load'), tr('own_load_hint')),
+                  _ownSwitch('disk', tr('own_disk'), tr('own_disk_hint')),
+                  _ownSwitch('hub', tr('own_hub'), tr('own_hub_hint')),
+                  ListTile(
+                    leading: Icon(Icons.storage_outlined, color: scheme.primary),
+                    title: Text(tr('disk_alarm_title')),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const DiskAlarmScreen(),
+                      ),
+                    ),
+                  ),
+                ]),
+                card([
+                  SwitchListTile(
+                    title: Text(tr('bg_check_title')),
+                    subtitle: Text(tr('bg_check_hint')),
+                    value: _bgOn,
+                    onChanged: _setBg,
+                  ),
+                  ListTile(
+                    leading: _bgRunning
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(strokeWidth: 2.5),
+                          )
+                        : Icon(Icons.play_arrow_outlined, color: scheme.primary),
+                    title: Text(tr('bg_check_now')),
+                    onTap: _bgRunning ? null : _runBgNow,
                   ),
                 ]),
                 card([

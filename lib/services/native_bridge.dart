@@ -81,6 +81,22 @@ class NativeBridge {
     }
   }
 
+  /// Plans (or cancels) the background check (disk, forecast, certificates).
+  static Future<void> scheduleHealthCheck() async {
+    try {
+      await _channel.invokeMethod('scheduleHealthCheck');
+    } catch (_) {}
+  }
+
+  /// Runs the background check now and returns a short summary text.
+  static Future<String> runHealthCheckNow() async {
+    try {
+      return await _channel.invokeMethod<String>('runHealthCheckNow') ?? '';
+    } catch (e) {
+      return '$e';
+    }
+  }
+
   /// Plans (or cancels) the weekly summary using the saved settings.
   static Future<void> scheduleWeeklySummary() async {
     try {
