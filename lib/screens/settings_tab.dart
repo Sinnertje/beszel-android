@@ -21,7 +21,6 @@ class SettingsTab extends StatelessWidget {
   Future<void> _pickShortcut(BuildContext context) async {
     final options = <(String, String)>[
       ('overview', tr('nav_overview')),
-      ('servers', tr('nav_servers')),
       ('infra', tr('nav_infra')),
       ('links', tr('nav_links')),
       ('terminal', tr('nav_terminal')),

@@ -7,9 +7,19 @@ import 'package:beszel_pro/widgets/ring_gauge.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
-/// Home tab: three status tiles and a compact card with rings per server.
+/// Home tab: three status tiles (they filter the list) and a card with rings per server.
 class OverviewTab extends StatelessWidget {
+  /// The servers to list (already filtered and sorted).
   final List<System> systems;
+
+  /// All servers, for the numbers on the tiles.
+  final List<System> allSystems;
+
+  /// `up`, `down` or `paused` when that tile is the active filter.
+  final String? selected;
+
+  /// Lines under the tiles (bandwidth, traffic).
+  final Widget? summary;
 
   /// Called with `up`, `down` or `paused` when a status tile is tapped.
   final void Function(String status) onTileTap;
@@ -17,14 +27,17 @@ class OverviewTab extends StatelessWidget {
   const OverviewTab({
     super.key,
     required this.systems,
+    required this.allSystems,
+    required this.selected,
     required this.onTileTap,
+    this.summary,
   });
 
   @override
   Widget build(BuildContext context) {
-    final up = systems.where((s) => s.isUp).length;
-    final paused = systems.where((s) => s.isPaused).length;
-    final down = systems.where((s) => s.isDown).length;
+    final up = allSystems.where((s) => s.isUp).length;
+    final paused = allSystems.where((s) => s.isPaused).length;
+    final down = allSystems.where((s) => s.isDown).length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -39,7 +52,8 @@ class OverviewTab extends StatelessWidget {
             _tile(context, tr('offline'), down, Colors.red, 'down'),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        if (summary != null) summary!,
         if (systems.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 80),
@@ -68,7 +82,10 @@ class OverviewTab extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surfaceContainer,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: scheme.outlineVariant),
+            border: Border.all(
+              color: selected == status ? color : scheme.outlineVariant,
+              width: selected == status ? 2 : 1,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

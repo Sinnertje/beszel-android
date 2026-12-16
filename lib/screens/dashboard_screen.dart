@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
-import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/global_search_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
@@ -27,7 +26,6 @@ import 'package:beszel_pro/widgets/common.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:pocketbase/pocketbase.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum SortOption { name, status, cpu, ram, disk }
@@ -89,9 +87,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   String? _error;
   SortOption _currentSort = SortOption.name;
   StatusFilter _statusFilter = StatusFilter.all;
-  String _query = '';
-  bool _searching = false;
-  int _tab = 0; // 0 overview, 1 servers, 2 infrastructure, 3 links, 4 settings
+  int _tab = 0; // 0 overview (servers), 1 infrastructure, 2 links, 3 terminal
   Timer? _pollingTimer;
   UnsubscribeFunc? _systemsUnsub;
   UnsubscribeFunc? _alertsUnsub;
@@ -152,7 +148,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> _applyStartTab() async {
     final name = await NativeBridge.getStartTab();
     if (name.isEmpty || !mounted) return;
-    const tabs = {'overview': 0, 'servers': 1, 'infra': 2, 'links': 3, 'terminal': 4};
+    const tabs = {'overview': 0, 'servers': 0, 'infra': 1, 'links': 2, 'terminal': 3};
     final i = tabs[name];
     if (i != null) _selectTab(i);
   }
@@ -221,15 +217,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   List<System> get _visibleSystems {
-    final q = _query.trim().toLowerCase();
     return _systems.where((s) {
       if (_statusFilter == StatusFilter.up && !s.isUp) return false;
       if (_statusFilter == StatusFilter.down && !s.isDown) return false;
       if (_statusFilter == StatusFilter.paused && !s.isPaused) return false;
-      if (q.isEmpty) return true;
-      return s.name.toLowerCase().contains(q) ||
-          s.host.toLowerCase().contains(q) ||
-          (s.agentVersion ?? '').contains(q);
+      return true;
     }).toList();
   }
 
@@ -534,12 +526,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _buildSummaryCard(BuildContext context) {
-    final total = _systems.length;
-    final up = _systems.where((s) => s.isUp).length;
-    final down = _systems.where((s) => s.isDown).length;
-    final paused = _systems.where((s) => s.isPaused).length;
-
+  Widget _buildTrafficLines(BuildContext context) {
     double totalBandwidth = 0;
     for (final sys in _systems) {
       totalBandwidth += sys.bandwidth;
@@ -549,43 +536,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       totalSent += t[0];
       totalRecv += t[1];
     }
-
-    Widget chip(String label, int value, Color color, StatusFilter filter) {
-      final selected = _statusFilter == filter;
-      return ChoiceChip(
-        showCheckmark: false,
-        avatar: Icon(Icons.circle, size: 10, color: color),
-        label: Text('$label $value'),
-        selected: selected,
-        onSelected: (_) => setState(
-          () => _statusFilter = selected ? StatusFilter.all : filter,
-        ),
-      );
-    }
-
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              chip(tr('total'), total, Colors.blue, StatusFilter.all),
-              chip(tr('online'), up, Colors.green, StatusFilter.up),
-              chip(tr('offline'), down, Colors.red, StatusFilter.down),
-              if (paused > 0)
-                chip(
-                  tr('status_paused'),
-                  paused,
-                  Colors.blueGrey,
-                  StatusFilter.paused,
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
               Icon(Icons.network_check, size: 16, color: scheme.outline),
@@ -653,14 +609,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   void _selectTab(int i) {
-    if (i != 3) LinksTab.editMode.value = false;
-    setState(() {
-      _tab = i;
-      if (i != 1) {
-        _searching = false;
-        _query = '';
-      }
-    });
+    if (i != 2) LinksTab.editMode.value = false;
+    setState(() => _tab = i);
   }
 
   void _showMaintenance() {
@@ -765,31 +715,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                     )
                   : const SizedBox.shrink(),
             ),
-            _alertsButton(),
-            _settingsButton(),
-          ],
-        );
-      case 1:
-        return AppBar(
-          title: _searching
-              ? TextField(
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: tr('search'),
-                    border: InputBorder.none,
-                  ),
-                  onChanged: (v) => setState(() => _query = v),
-                )
-              : Text(tr('nav_servers')),
-          actions: [
-            IconButton(
-              icon: Icon(_searching ? Icons.close : Icons.search),
-              tooltip: tr('search'),
-              onPressed: () => setState(() {
-                _searching = !_searching;
-                if (!_searching) _query = '';
-              }),
-            ),
             IconButton(
               icon: const Icon(Icons.sort),
               tooltip: tr('sort_by'),
@@ -799,12 +724,12 @@ class _DashboardScreenState extends State<DashboardScreen>
             _settingsButton(),
           ],
         );
-      case 2:
+      case 1:
         return AppBar(
           title: Text(tr('nav_infra')),
           actions: [_settingsButton()],
         );
-      case 3:
+      case 2:
         return AppBar(
           title: Text(tr('nav_links')),
           actions: [
@@ -827,62 +752,37 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
-  Widget _buildServersList() {
-    return Builder(
-      builder: (context) {
-        final isDetailed = Provider.of<AppProvider>(context).isDetailed;
-        final systems = _visibleSystems;
-        final header = isDetailed ? 1 : 0;
-        if (_systems.isEmpty) {
-          return ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: [
-              const SizedBox(height: 120),
-              Center(child: Text(tr('no_systems'))),
-            ],
-          );
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: systems.length + header,
-          itemBuilder: (context, index) {
-            if (isDetailed && index == 0) {
-              return _buildSummaryCard(context);
-            }
-            final system = systems[index - header];
-            return ServerCard(system: system);
-          },
-        );
-      },
-    );
-  }
-
   Widget _buildBody() {
-    if (_tab == 4) return TerminalTab(systems: _systems);
-    if (_tab == 3) return const LinksTab();
-    if (_tab == 2) return InfraTab(systems: _systems);
+    if (_tab == 3) return TerminalTab(systems: _systems);
+    if (_tab == 2) return const LinksTab();
+    if (_tab == 1) return InfraTab(systems: _systems);
     if (_isLoading) return const Center(child: CircularProgressIndicator());
     if (_isOffline) return _buildOfflineWidget();
     if (_error != null) return _buildErrorWidget();
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: _tab == 0
-          ? OverviewTab(
-              systems: _systems,
-              onTileTap: (status) {
-                setState(() {
-                  _tab = 1;
-                  _statusFilter = switch (status) {
-                    'up' => StatusFilter.up,
-                    'down' => StatusFilter.down,
-                    'paused' => StatusFilter.paused,
-                    _ => StatusFilter.all,
-                  };
-                });
-              },
-            )
-          : _buildServersList(),
+      child: OverviewTab(
+        systems: _visibleSystems,
+        allSystems: _systems,
+        selected: switch (_statusFilter) {
+          StatusFilter.up => 'up',
+          StatusFilter.down => 'down',
+          StatusFilter.paused => 'paused',
+          StatusFilter.all => null,
+        },
+        summary: _buildTrafficLines(context),
+        onTileTap: (status) {
+          final wanted = switch (status) {
+            'up' => StatusFilter.up,
+            'down' => StatusFilter.down,
+            'paused' => StatusFilter.paused,
+            _ => StatusFilter.all,
+          };
+          setState(() {
+            _statusFilter = _statusFilter == wanted ? StatusFilter.all : wanted;
+          });
+        },
+      ),
     );
   }
 
@@ -899,11 +799,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             icon: const Icon(Icons.space_dashboard_outlined),
             selectedIcon: const Icon(Icons.space_dashboard),
             label: tr('nav_overview'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.dns_outlined),
-            selectedIcon: const Icon(Icons.dns),
-            label: tr('nav_servers'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.insights_outlined),
