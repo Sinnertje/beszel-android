@@ -10,6 +10,7 @@ import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/infra_tabs_prefs.dart';
+import 'package:beszel_pro/services/reboot_check.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -23,6 +24,9 @@ class InfraTab extends StatefulWidget {
 
   @override
   State<InfraTab> createState() => _InfraTabState();
+
+  /// A tab id to open (set by the "attention" card on Overview), then reset.
+  static final ValueNotifier<int?> openView = ValueNotifier<int?>(null);
 
   /// Bumped when the order or visibility of the tabs changed.
   static final ValueNotifier<int> tabsChanged = ValueNotifier<int>(0);
@@ -72,21 +76,29 @@ class _InfraTabState extends State<InfraTab> {
     _load();
     _loadTabs(first: true);
     InfraTab.tabsChanged.addListener(_loadTabs);
+    InfraTab.openView.addListener(_loadTabs);
   }
 
   @override
   void dispose() {
     InfraTab.tabsChanged.removeListener(_loadTabs);
+    InfraTab.openView.removeListener(_loadTabs);
     super.dispose();
   }
 
   Future<void> _loadTabs({bool first = false}) async {
     final tabs = await InfraTabsPrefs.visible();
     if (!mounted) return;
+    final want = InfraTab.openView.value;
     setState(() {
       _tabs = tabs;
-      if (first || !tabs.contains(_view)) _view = tabs.first;
+      if (want != null && tabs.contains(want)) {
+        _view = want;
+      } else if (first || !tabs.contains(_view)) {
+        _view = tabs.first;
+      }
     });
+    if (want != null) InfraTab.openView.value = null;
   }
 
   Future<void> _load() async {
@@ -183,6 +195,65 @@ class _InfraTabState extends State<InfraTab> {
     }
   }
 
+  /// Servers that need a restart (asked over SSH, only works at home or on VPN).
+  Widget _rebootCard() {
+    return ValueListenableBuilder<Map<String, bool>>(
+      valueListenable: RebootCheck.results,
+      builder: (context, res, _) {
+        final need = systems.where((s) => res[s.id] == true).toList();
+        final checked = res.isNotEmpty;
+        return Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          elevation: 0,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.restart_alt, color: Colors.orangeAccent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        tr('reboot_title'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        await RebootCheck.checkAll(systems, force: true);
+                        if (mounted) setState(() {});
+                      },
+                      child: Text(tr('reboot_check_now')),
+                    ),
+                  ],
+                ),
+                if (need.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      checked ? tr('reboot_none') : tr('reboot_unknown'),
+                      style: const TextStyle(color: Colors.grey),
+                    ),
+                  )
+                else
+                  for (final s in need)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(s.name),
+                    ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _updates(BuildContext context) {
     final list = systems.where((s) => s.pendingUpdates.isNotEmpty).toList()
       ..sort((a, b) {
@@ -194,6 +265,7 @@ class _InfraTabState extends State<InfraTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       children: [
+        _rebootCard(),
         if (list.isEmpty)
           Text(tr('updates_none'), style: const TextStyle(color: Colors.grey))
         else

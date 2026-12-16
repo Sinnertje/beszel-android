@@ -5,6 +5,7 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/stats.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/container_detail_screen.dart';
+import 'package:beszel_pro/screens/error_logs_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/services/beszel_api.dart';
 import 'package:beszel_pro/services/container_actions.dart';
@@ -1562,6 +1563,21 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           c.image.toLowerCase().contains(q);
     }).toList();
     return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ErrorLogsScreen(system: _system),
+              ),
+            ),
+            icon: const Icon(Icons.bug_report_outlined),
+            label: Text(tr('errlogs_open')),
+          ),
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(

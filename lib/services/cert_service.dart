@@ -67,6 +67,24 @@ class CertService {
     return results;
   }
 
+  static List<CertInfo>? _cache;
+  static DateTime? _cacheAt;
+
+  /// Like [checkAll], but reuses the answer for an hour.
+  static Future<List<CertInfo>> checkCached({bool force = false}) async {
+    final at = _cacheAt;
+    if (!force &&
+        _cache != null &&
+        at != null &&
+        DateTime.now().difference(at) < const Duration(hours: 1)) {
+      return _cache!;
+    }
+    final r = await checkAll();
+    _cache = r;
+    _cacheAt = DateTime.now();
+    return r;
+  }
+
   /// Checks and notifies (once a day per host) when a certificate
   /// expires within [warnDays] days.
   static Future<void> checkAndNotify() async {

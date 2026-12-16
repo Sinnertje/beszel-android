@@ -21,6 +21,9 @@ class OverviewTab extends StatelessWidget {
   /// Lines under the tiles (bandwidth, traffic).
   final Widget? summary;
 
+  /// The "attention" card between the tiles and the list.
+  final Widget? attention;
+
   /// Called with `up`, `down` or `paused` when a status tile is tapped.
   final void Function(String status) onTileTap;
 
@@ -31,6 +34,7 @@ class OverviewTab extends StatelessWidget {
     required this.selected,
     required this.onTileTap,
     this.summary,
+    this.attention,
   });
 
   @override
@@ -53,6 +57,7 @@ class OverviewTab extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        if (attention != null) attention!,
         if (summary != null) summary!,
         if (systems.isEmpty)
           Padding(

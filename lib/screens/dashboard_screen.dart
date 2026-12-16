@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/services/alert_prefs.dart';
+import 'package:beszel_pro/services/reboot_check.dart';
+import 'package:beszel_pro/widgets/attention_card.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/global_search_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
@@ -119,6 +121,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       FavoritesService().addListener(_onFavoritesChanged);
       FavoritesService().load();
       await _fetchSystems();
+      RebootCheck.checkAll(_systems);
       _lastCertCheck = DateTime.now();
       CertService.checkAndNotify().catchError((_) {});
       _subscribeToRealtime();
@@ -176,6 +179,8 @@ class _DashboardScreenState extends State<DashboardScreen>
   Future<void> _refresh() async {
     await _switchIfNeeded();
     await _fetchSystems();
+    AttentionCard.reload.value++;
+    RebootCheck.checkAll(_systems);
   }
 
   void _unsubscribe(UnsubscribeFunc? f) {
@@ -628,6 +633,12 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  void _openSystem(System s) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => SystemDetailScreen(system: s)),
+    );
+  }
+
   void _selectTab(int i) {
     if (i != 2) LinksTab.editMode.value = false;
     setState(() => _tab = i);
@@ -819,6 +830,14 @@ class _DashboardScreenState extends State<DashboardScreen>
           StatusFilter.all => null,
         },
         summary: _buildTrafficLines(context),
+        attention: AttentionCard(
+          systems: _systems,
+          onOpenInfra: (tab) {
+            InfraTab.openView.value = tab;
+            _selectTab(1);
+          },
+          onOpenSystem: _openSystem,
+        ),
         onTileTap: (status) {
           final wanted = switch (status) {
             'up' => StatusFilter.up,
