@@ -88,7 +88,7 @@
   "history_title": "Event history",
   "history_none": "No events recorded for this server.",
   "history_active": "still active",
-  "notif_settings": "Notifications",
+  "notif_settings": "Notification settings",
   "quiet_hours": "Quiet hours",
   "quiet_hours_hint": "No alert notifications in this period, except when a server is down.",
   "quiet_from": "From",

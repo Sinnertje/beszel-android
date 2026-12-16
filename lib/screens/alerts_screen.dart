@@ -1,6 +1,7 @@
 import 'package:beszel_pro/models/alert.dart';
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
+import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/services/alert_manager.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
@@ -69,6 +70,17 @@ class _AlertsScreenState extends State<AlertsScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('alerts')),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.tune),
+              tooltip: tr('notif_settings'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const NotificationSettingsScreen(),
+                ),
+              ),
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(text: tr('alerts_hub')),

@@ -88,7 +88,7 @@
   "history_title": "Gebeurtenissen",
   "history_none": "Geen gebeurtenissen voor deze server.",
   "history_active": "nog actief",
-  "notif_settings": "Meldingen",
+  "notif_settings": "Meldingen instellen",
   "quiet_hours": "Stille uren",
   "quiet_hours_hint": "Geen meldingen in deze periode, behalve als een server offline gaat.",
   "quiet_from": "Van",
