@@ -85,8 +85,8 @@ class _InfraTabState extends State<InfraTab> {
                 MapEntry(0, tr('tab_overview')),
                 MapEntry(1, tr('analytics')),
                 MapEntry(2, tr('forecast_title')),
-                MapEntry(3, tr('backup_card_title')),
-                MapEntry(4, tr('cert_title')),
+                MapEntry(3, tr('tab_backups')),
+                MapEntry(4, tr('tab_certs')),
               ])
                 Padding(
                   padding: const EdgeInsets.only(right: 8),

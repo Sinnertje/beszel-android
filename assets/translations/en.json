@@ -387,5 +387,7 @@
   "backup_none": "No check yet. Set it up in Settings > Backup check.",
   "backup_checked": "Checked {}",
   "backup_hours_ago": "{} h ago",
-  "backup_days_ago": "{} days ago"
+  "backup_days_ago": "{} days ago",
+  "tab_backups": "Backups",
+  "tab_certs": "Certificates"
 }
