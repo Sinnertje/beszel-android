@@ -1,10 +1,50 @@
 package com.beszel.beszel_pro
 
+import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
+import android.os.Build
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
+    /** Tab asked for by a shortcut ("overview", "infra", "links", "terminal"); read once by the app. */
+    private var startTab: String = ""
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        remember(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        remember(intent)
+    }
+
+    private fun remember(intent: Intent?) {
+        val tab = intent?.getStringExtra("tab")
+        if (!tab.isNullOrEmpty()) startTab = tab
+    }
+
+    /** Asks the launcher to put a shortcut to one tab on the home screen. */
+    private fun pinShortcut(tab: String, label: String): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return false
+        val sm = getSystemService(ShortcutManager::class.java) ?: return false
+        if (!sm.isRequestPinShortcutSupported) return false
+        val intent = Intent(this, MainActivity::class.java)
+            .setAction(Intent.ACTION_VIEW)
+            .putExtra("tab", tab)
+        val info = ShortcutInfo.Builder(this, "pin_$tab")
+            .setShortLabel(label)
+            .setIcon(Icon.createWithResource(this, R.mipmap.launcher_icon))
+            .setIntent(intent)
+            .build()
+        return sm.requestPinShortcut(info, null)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "nl.ourhaven.monitor/native")
@@ -17,6 +57,24 @@ class MainActivity : FlutterFragmentActivity() {
                     "sendSummaryNow" -> {
                         DailySummary.sendAsync(applicationContext)
                         result.success(true)
+                    }
+                    "scheduleWeeklySummary" -> {
+                        WeeklySummary.schedule(applicationContext)
+                        result.success(true)
+                    }
+                    "sendWeeklyNow" -> {
+                        WeeklySummary.sendAsync(applicationContext)
+                        result.success(true)
+                    }
+                    "getStartTab" -> {
+                        val t = startTab
+                        startTab = ""
+                        result.success(t)
+                    }
+                    "pinShortcut" -> {
+                        val tab = call.argument<String>("tab") ?: ""
+                        val label = call.argument<String>("label") ?: tab
+                        result.success(pinShortcut(tab, label))
                     }
                     "getBackupConfig" -> result.success(BackupCheck.getConfig(applicationContext))
                     "saveBackupConfig" -> {

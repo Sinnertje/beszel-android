@@ -6,4 +6,8 @@
     <string name="widget_temp_description">Temperatuur van je servers, de warmste bovenaan</string>
     <string name="widget_fav_description">Je favoriete servers (ster in de app) met CPU, RAM en schijf</string>
     <string name="widget_links_description">Snelkoppelingen: de links van een groep of je favoriete links, een tik opent de link</string>
+    <string name="shortcut_overview">Overzicht</string>
+    <string name="shortcut_infra">Infra</string>
+    <string name="shortcut_links">Links</string>
+    <string name="shortcut_terminal">Terminal</string>
 </resources>

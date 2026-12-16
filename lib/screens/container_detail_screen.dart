@@ -2,6 +2,8 @@ import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/stats.dart';
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/services/beszel_api.dart';
+import 'package:beszel_pro/services/biometric_service.dart';
+import 'package:beszel_pro/services/ssh_service.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:beszel_pro/widgets/ring_gauge.dart';
@@ -76,6 +78,67 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
     }
   }
 
+  Future<void> _restart() async {
+    final name = _c.name;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.-]*$').hasMatch(name)) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('restart_bad_name'))));
+      return;
+    }
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tr('restart_title', args: [name])),
+        content: Text(tr('restart_body', args: [widget.system.name])),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(tr('cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(tr('restart_do')),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    final user = await SshPrefs.user(widget.system.id);
+    if (user.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('restart_need_user'))));
+      return;
+    }
+    final unlocked = await BiometricService().authenticate(
+      reason: tr('restart_auth_reason'),
+    );
+    if (!unlocked) {
+      messenger.showSnackBar(SnackBar(content: Text(tr('term_auth_failed'))));
+      return;
+    }
+    final port = await SshPrefs.port(widget.system.id);
+    messenger.showSnackBar(SnackBar(content: Text(tr('restart_busy'))));
+    try {
+      final r = await SshExec.run(
+        host: widget.system.host,
+        port: port,
+        user: user,
+        command: "docker restart '$name' || sudo -n docker restart '$name'",
+      );
+      messenger.hideCurrentSnackBar();
+      if (r.ok) {
+        messenger.showSnackBar(SnackBar(content: Text(tr('restart_ok', args: [name]))));
+        _reload();
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(tr('restart_failed', args: [r.output]))),
+        );
+      }
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(tr('restart_failed', args: ['$e']))));
+    }
+  }
+
   Future<void> _reload() async {
     try {
       final list = await _api.fetchContainers(widget.system.id);
@@ -133,7 +196,16 @@ class _ContainerDetailScreenState extends State<ContainerDetailScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(_c.name, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(_c.name, overflow: TextOverflow.ellipsis),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.restart_alt),
+            tooltip: tr('restart_do'),
+            onPressed: _restart,
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _reload,
         child: ListView(

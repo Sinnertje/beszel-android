@@ -54,6 +54,8 @@ object BackupCheck {
             "secret" to (p.getString("secret", "") ?: ""),
             "store" to (p.getString("store", "") ?: ""),
             "maxHours" to p.getInt("maxHours", 26),
+            "kumaUrl" to (p.getString("kumaUrl", "") ?: ""),
+            "kumaSlug" to (p.getString("kumaSlug", "") ?: ""),
         )
     }
 
@@ -65,6 +67,8 @@ object BackupCheck {
             .putString("secret", (m["secret"] as? String ?: "").trim())
             .putString("store", (m["store"] as? String ?: "").trim())
             .putInt("maxHours", (m["maxHours"] as? Number)?.toInt()?.coerceIn(1, 720) ?: 26)
+            .putString("kumaUrl", (m["kumaUrl"] as? String ?: "").trim())
+            .putString("kumaSlug", (m["kumaSlug"] as? String ?: "").trim())
             .putInt("retries", 0)
             .apply()
         schedule(context)
@@ -121,7 +125,7 @@ object BackupCheck {
         }
         conn.connectTimeout = 6000
         conn.readTimeout = 15000
-        conn.setRequestProperty("Authorization", "PBSAPIToken=$tokenId:$secret")
+        if (tokenId.isNotEmpty()) conn.setRequestProperty("Authorization", "PBSAPIToken=$tokenId:$secret")
         return conn
     }
 
@@ -138,6 +142,56 @@ object BackupCheck {
         }
     }
 
+    private fun getObject(url: String): JSONObject {
+        val conn = open(url, "", "")
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw IllegalStateException("HTTP $code")
+            return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Monitors of an Uptime Kuma status page: adds one line each (down = bad). Returns true if any is bad. */
+    private fun checkKuma(base: String, slug: String, lines: JSONArray): Boolean {
+        val full = if (base.contains("://")) base else "http://$base"
+        val root = full.trimEnd('/')
+        val page = getObject("$root/api/status-page/${URLEncoder.encode(slug, "UTF-8")}")
+        val beats = getObject("$root/api/status-page/heartbeat/${URLEncoder.encode(slug, "UTF-8")}")
+        val list = beats.optJSONObject("heartbeatList") ?: JSONObject()
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+        fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        var anyBad = false
+        val groups = page.optJSONArray("publicGroupList") ?: JSONArray()
+        for (g in 0 until groups.length()) {
+            val monitors = groups.getJSONObject(g).optJSONArray("monitorList") ?: continue
+            for (m in 0 until monitors.length()) {
+                val mon = monitors.getJSONObject(m)
+                val arr = list.optJSONArray(mon.optInt("id").toString())
+                val last = if (arr != null && arr.length() > 0) arr.getJSONObject(arr.length() - 1) else null
+                val status = last?.optInt("status", -1) ?: -1
+                val bad = status != 1 && status != 3
+                if (bad) anyBad = true
+                var hours = 0.0
+                try {
+                    val t = last?.optString("time") ?: ""
+                    if (t.length >= 19) hours = (System.currentTimeMillis() - fmt.parse(t.substring(0, 19))!!.time) / 3600000.0
+                } catch (_: Throwable) {
+                }
+                lines.put(
+                    JSONObject()
+                        .put("name", "Kuma · " + mon.optString("name"))
+                        .put("hours", hours)
+                        .put("bad", bad)
+                        .put("note", if (last == null) "geen gegevens" else if (bad) "mislukt" else "")
+                )
+                if (last == null) anyBad = true
+            }
+        }
+        return anyBad
+    }
+
     /** Runs the check, saves the result and returns it as JSON. Call from a background thread. */
     fun run(context: Context, notify: Boolean): String {
         val p = prefs(context)
@@ -151,14 +205,27 @@ object BackupCheck {
             val base = p.getString("url", "")!!.trim().trimEnd('/')
             val tokenId = p.getString("tokenId", "")!!
             val secret = p.getString("secret", "")!!
-            if (base.isEmpty() || tokenId.isEmpty() || secret.isEmpty()) {
+            val hasPbs = base.isNotEmpty() && tokenId.isNotEmpty() && secret.isNotEmpty()
+            val kumaUrl = p.getString("kumaUrl", "")!!.trim()
+            val kumaSlug = p.getString("kumaSlug", "")!!.trim()
+            val hasKuma = kumaUrl.isNotEmpty() && kumaSlug.isNotEmpty()
+            if (!hasPbs && !hasKuma) {
                 throw IllegalStateException("EMPTY")
+            }
+            if (hasKuma) {
+                try {
+                    if (checkKuma(kumaUrl, kumaSlug, lines)) anyBad = true
+                } catch (_: Throwable) {
+                    error = "Uptime Kuma niet bereikbaar"
+                }
             }
             val full = if (base.contains("://")) base else "https://$base"
             val maxHours = p.getInt("maxHours", 26)
             val wanted = p.getString("store", "")!!.trim()
             val stores = ArrayList<String>()
-            if (wanted.isNotEmpty()) {
+            if (!hasPbs) {
+                // Only Uptime Kuma is set up.
+            } else if (wanted.isNotEmpty()) {
                 stores.add(wanted)
             } else {
                 val a = get("$full/api2/json/admin/datastore", tokenId, secret)
@@ -200,7 +267,7 @@ object BackupCheck {
             }
             if (lines.length() == 0) {
                 anyBad = true
-                error = "Geen backups gevonden"
+                if (error.isEmpty()) error = "Geen backups gevonden"
             }
         } catch (e: IllegalStateException) {
             val m = e.message ?: ""

@@ -87,6 +87,7 @@ class _InfraTabState extends State<InfraTab> {
                 MapEntry(2, tr('forecast_title')),
                 MapEntry(3, tr('tab_backups')),
                 MapEntry(4, tr('tab_certs')),
+                MapEntry(5, tr('tab_updates')),
               ])
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -123,6 +124,8 @@ class _InfraTabState extends State<InfraTab> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           children: const [BackupsCard()],
         );
+      case 5:
+        return _updates(context);
       case 4:
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -131,6 +134,71 @@ class _InfraTabState extends State<InfraTab> {
       default:
         return _overview(context);
     }
+  }
+
+  Widget _updates(BuildContext context) {
+    final list = systems.where((s) => s.pendingUpdates.isNotEmpty).toList()
+      ..sort((a, b) {
+        int sec(System s) =>
+            s.pendingUpdates.length > 1 ? s.pendingUpdates[1] : 0;
+        final c = sec(b).compareTo(sec(a));
+        return c != 0 ? c : b.pendingUpdates[0].compareTo(a.pendingUpdates[0]);
+      });
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: [
+        if (list.isEmpty)
+          Text(tr('updates_none'), style: const TextStyle(color: Colors.grey))
+        else
+          Card(
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  for (final s in list)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(s.name, overflow: TextOverflow.ellipsis),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            tr('updates_count', args: ['${s.pendingUpdates[0]}']),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: s.pendingUpdates.length > 1 &&
+                                      s.pendingUpdates[1] > 0
+                                  ? Colors.orange
+                                  : Colors.green,
+                            ),
+                          ),
+                          if (s.pendingUpdates.length > 1 &&
+                              s.pendingUpdates[1] > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Text(
+                                tr('updates_security', args: ['${s.pendingUpdates[1]}']),
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Text(tr('updates_hint'), style: const TextStyle(color: Colors.grey, fontSize: 12)),
+      ],
+    );
   }
 
   Widget _overview(BuildContext context) {

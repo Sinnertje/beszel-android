@@ -19,6 +19,7 @@ class _NotificationSettingsScreenState
   int _quietStart = 23 * 60;
   int _quietEnd = 7 * 60;
   bool _summaryOn = false;
+  bool _weeklyOn = false;
   int _summaryTime = 8 * 60;
   bool _loaded = false;
   DateTime? _maintUntil;
@@ -39,6 +40,7 @@ class _NotificationSettingsScreenState
       _quietStart = p.getInt('quiet_start_min') ?? 23 * 60;
       _quietEnd = p.getInt('quiet_end_min') ?? 7 * 60;
       _summaryOn = p.getBool('daily_summary_on') ?? false;
+      _weeklyOn = p.getBool('weekly_summary_on') ?? false;
       _summaryTime = p.getInt('daily_summary_min') ?? 8 * 60;
       _loaded = true;
     });
@@ -76,6 +78,13 @@ class _NotificationSettingsScreenState
     await p.setBool('daily_summary_on', _summaryOn);
     await p.setInt('daily_summary_min', _summaryTime);
     await NativeBridge.scheduleDailySummary();
+    await NativeBridge.scheduleWeeklySummary();
+  }
+
+  Future<void> _saveWeekly() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setBool('weekly_summary_on', _weeklyOn);
+    await NativeBridge.scheduleWeeklySummary();
   }
 
   @override
@@ -205,6 +214,29 @@ class _NotificationSettingsScreenState
                       },
                     ),
                   ],
+                ]),
+                card([
+                  SwitchListTile(
+                    title: Text(tr('weekly_summary')),
+                    subtitle: Text(tr('weekly_summary_hint')),
+                    value: _weeklyOn,
+                    onChanged: (v) async {
+                      setState(() => _weeklyOn = v);
+                      await _saveWeekly();
+                    },
+                  ),
+                  if (_weeklyOn)
+                    ListTile(
+                      leading: Icon(Icons.send_outlined, color: scheme.primary),
+                      title: Text(tr('daily_summary_test')),
+                      onTap: () async {
+                        await NativeBridge.sendWeeklyNow();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(tr('daily_summary_sent'))),
+                        );
+                      },
+                    ),
                 ]),
               ],
             ),

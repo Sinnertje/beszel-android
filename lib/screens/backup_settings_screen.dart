@@ -17,6 +17,8 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
   final _secret = TextEditingController();
   final _store = TextEditingController();
   final _hours = TextEditingController(text: '26');
+  final _kumaUrl = TextEditingController();
+  final _kumaSlug = TextEditingController();
   bool _on = false;
   bool _loaded = false;
   bool _checking = false;
@@ -35,6 +37,8 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
     _secret.dispose();
     _store.dispose();
     _hours.dispose();
+    _kumaUrl.dispose();
+    _kumaSlug.dispose();
     super.dispose();
   }
 
@@ -50,6 +54,9 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
       _secret.text = (c['secret'] as String?) ?? '';
       _store.text = (c['store'] as String?) ?? '';
       _hours.text = '${(c['maxHours'] as num?)?.toInt() ?? 26}';
+      final ku = (c['kumaUrl'] as String?) ?? '';
+      _kumaUrl.text = ku.isEmpty ? 'http://192.168.178.62:3001' : ku;
+      _kumaSlug.text = (c['kumaSlug'] as String?) ?? '';
       _status = s;
       _loaded = true;
     });
@@ -63,6 +70,8 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
       'secret': _secret.text,
       'store': _store.text,
       'maxHours': int.tryParse(_hours.text.trim()) ?? 26,
+      'kumaUrl': _kumaUrl.text,
+      'kumaSlug': _kumaSlug.text,
     });
   }
 
@@ -121,6 +130,11 @@ class _BackupSettingsScreenState extends State<BackupSettingsScreen> {
                 _field(tr('backup_secret'), _secret, secret: true),
                 _field(tr('backup_store'), _store),
                 _field(tr('backup_hours'), _hours, type: TextInputType.number),
+                const Divider(height: 24),
+                Text(tr('backup_kuma_hint')),
+                const SizedBox(height: 12),
+                _field(tr('backup_kuma_url'), _kumaUrl, type: TextInputType.url),
+                _field(tr('backup_kuma_slug'), _kumaSlug),
                 FilledButton.icon(
                   onPressed: _checking ? null : _checkNow,
                   icon: _checking

@@ -58,4 +58,40 @@ class NativeBridge {
       return '';
     }
   }
+
+  /// The tab a home-screen shortcut asked for ('' when none). Read once.
+  static Future<String> getStartTab() async {
+    try {
+      return await _channel.invokeMethod<String>('getStartTab') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Asks Android to put a shortcut to a tab on the home screen.
+  static Future<bool> pinShortcut(String tab, String label) async {
+    try {
+      return await _channel.invokeMethod<bool>('pinShortcut', {
+            'tab': tab,
+            'label': label,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Plans (or cancels) the weekly summary using the saved settings.
+  static Future<void> scheduleWeeklySummary() async {
+    try {
+      await _channel.invokeMethod('scheduleWeeklySummary');
+    } catch (_) {}
+  }
+
+  /// Sends the weekly summary right now (to try it out).
+  static Future<void> sendWeeklyNow() async {
+    try {
+      await _channel.invokeMethod('sendWeeklyNow');
+    } catch (_) {}
+  }
 }

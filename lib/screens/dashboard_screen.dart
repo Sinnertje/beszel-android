@@ -6,6 +6,7 @@ import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/alerts_screen.dart';
 import 'package:beszel_pro/screens/global_search_screen.dart';
 import 'package:beszel_pro/screens/infra_tab.dart';
+import 'package:beszel_pro/services/native_bridge.dart';
 import 'package:beszel_pro/screens/links_tab.dart';
 import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/overview_tab.dart';
@@ -112,6 +113,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         orElse: () => SortOption.name,
       );
       NotificationService().initialize();
+      _applyStartTab();
       Maintenance.refresh();
       AlertManager().loadAlerts();
       FavoritesService().addListener(_onFavoritesChanged);
@@ -140,7 +142,19 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _switchIfNeeded(reload: true);
+    if (state == AppLifecycleState.resumed) {
+      _switchIfNeeded(reload: true);
+      _applyStartTab();
+    }
+  }
+
+  /// Opens the tab a home-screen shortcut asked for.
+  Future<void> _applyStartTab() async {
+    final name = await NativeBridge.getStartTab();
+    if (name.isEmpty || !mounted) return;
+    const tabs = {'overview': 0, 'servers': 1, 'infra': 2, 'links': 3, 'terminal': 4};
+    final i = tabs[name];
+    if (i != null) _selectTab(i);
   }
 
   /// Re-checks home/away and, when the address changed, reconnects.

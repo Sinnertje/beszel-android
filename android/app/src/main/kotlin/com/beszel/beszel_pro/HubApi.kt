@@ -173,7 +173,7 @@ object HubApi {
     private fun JSONObject.numberOrNull(key: String): Double? =
         if (has(key) && !isNull(key)) optDouble(key) else null
 
-    private fun authedGet(context: Context, path: String): String {
+    fun authedGet(context: Context, path: String): String {
         val prefs = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
         val baseUrl = prefs.getString("flutter.pb_url", null)?.trim()?.trimEnd('/')
         val authRaw = prefs.getString("flutter.pb_auth", null)

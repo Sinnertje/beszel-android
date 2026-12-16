@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="tab_terminal"
+        android:enabled="true"
+        android:icon="@mipmap/launcher_icon"
+        android:shortcutShortLabel="@string/shortcut_terminal"
+        android:shortcutLongLabel="@string/shortcut_terminal">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="nl.ourhaven.monitor"
+            android:targetClass="com.beszel.beszel_pro.MainActivity">
+            <extra android:name="tab" android:value="terminal" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tab_infra"
+        android:enabled="true"
+        android:icon="@mipmap/launcher_icon"
+        android:shortcutShortLabel="@string/shortcut_infra"
+        android:shortcutLongLabel="@string/shortcut_infra">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="nl.ourhaven.monitor"
+            android:targetClass="com.beszel.beszel_pro.MainActivity">
+            <extra android:name="tab" android:value="infra" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tab_links"
+        android:enabled="true"
+        android:icon="@mipmap/launcher_icon"
+        android:shortcutShortLabel="@string/shortcut_links"
+        android:shortcutLongLabel="@string/shortcut_links">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="nl.ourhaven.monitor"
+            android:targetClass="com.beszel.beszel_pro.MainActivity">
+            <extra android:name="tab" android:value="links" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tab_overview"
+        android:enabled="true"
+        android:icon="@mipmap/launcher_icon"
+        android:shortcutShortLabel="@string/shortcut_overview"
+        android:shortcutLongLabel="@string/shortcut_overview">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="nl.ourhaven.monitor"
+            android:targetClass="com.beszel.beszel_pro.MainActivity">
+            <extra android:name="tab" android:value="overview" />
+        </intent>
+    </shortcut>
+</shortcuts>

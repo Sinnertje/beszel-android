@@ -158,6 +158,14 @@ class _TerminalScreenState extends State<TerminalScreen> {
     s.write(Uint8List.fromList(utf8.encode(data)));
   }
 
+  /// Types a command without pressing Enter, so it can be checked first.
+  void _prepare(String command) {
+    _raw(command);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('term_prepared'))),
+    );
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
@@ -314,6 +322,22 @@ class _TerminalScreenState extends State<TerminalScreen> {
                         ),
                       ),
                     ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.system_update_alt, size: 18),
+                      label: Text(tr('term_updates')),
+                      onPressed: () => _prepare('sudo apt update && sudo apt upgrade'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: ActionChip(
+                      avatar: const Icon(Icons.restart_alt, size: 18),
+                      label: Text(tr('term_reboot')),
+                      onPressed: () => _prepare('sudo reboot'),
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: ActionChip(

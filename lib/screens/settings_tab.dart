@@ -5,6 +5,7 @@ import 'package:beszel_pro/screens/backup_settings_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart';
 import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/user_info_screen.dart';
+import 'package:beszel_pro/services/native_bridge.dart';
 import 'package:beszel_pro/screens/connection_settings_screen.dart';
 import 'package:beszel_pro/screens/widget_settings_screen.dart';
 import 'package:beszel_pro/widgets/language_menu.dart';
@@ -16,6 +17,41 @@ class SettingsTab extends StatelessWidget {
   final List<System> systems;
 
   const SettingsTab({super.key, required this.systems});
+
+  Future<void> _pickShortcut(BuildContext context) async {
+    final options = <(String, String)>[
+      ('overview', tr('nav_overview')),
+      ('servers', tr('nav_servers')),
+      ('infra', tr('nav_infra')),
+      ('links', tr('nav_links')),
+      ('terminal', tr('nav_terminal')),
+    ];
+    final messenger = ScaffoldMessenger.of(context);
+    final picked = await showModalBottomSheet<(String, String)>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(tr('shortcut_hint')),
+            ),
+            for (final o in options)
+              ListTile(
+                title: Text(o.$2),
+                onTap: () => Navigator.pop(ctx, o),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    final ok = await NativeBridge.pinShortcut(picked.$1, picked.$2);
+    messenger.showSnackBar(
+      SnackBar(content: Text(tr(ok ? 'shortcut_asked' : 'shortcut_failed'))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +126,11 @@ class SettingsTab extends StatelessWidget {
               builder: (_) => const ConnectionSettingsScreen(),
             ),
           ),
+        ),
+        tile(
+          Icons.add_to_home_screen,
+          tr('shortcut_title'),
+          () => _pickShortcut(context),
         ),
         tile(
           Icons.widgets_outlined,
