@@ -12,6 +12,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import org.json.JSONObject
@@ -148,6 +150,13 @@ class LinksWidgetProvider : AppWidgetProvider() {
 
             val res = context.resources
             val pkg = context.packageName
+
+            // Bigger logos and room for two-line names when the widget is taller.
+            val rowH = if (rowsUsed == 0) 40f else available.toFloat() / rowsUsed
+            val twoLines = !icons && rowH >= 74f
+            val textH = if (icons) 0f else (if (twoLines) 30f else 15f)
+            val iconDp = (rowH - textH - 6f).coerceIn(28f, 56f)
+            val textSp = if (iconDp >= 40f) 12f else 10f
             for (r in 0 until MAX_ROWS) {
                 val rowId = res.getIdentifier("lrow$r", "id", pkg)
                 views.setViewVisibility(rowId, if (r < rowsUsed) View.VISIBLE else View.GONE)
@@ -169,6 +178,12 @@ class LinksWidgetProvider : AppWidgetProvider() {
                     views.setViewVisibility(cell, View.VISIBLE)
                     views.setImageViewBitmap(img, logoBitmap(context, link))
                     views.setTextViewText(txt, link.name)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        views.setViewLayoutWidth(img, iconDp, TypedValue.COMPLEX_UNIT_DIP)
+                        views.setViewLayoutHeight(img, iconDp, TypedValue.COMPLEX_UNIT_DIP)
+                    }
+                    views.setTextViewTextSize(txt, TypedValue.COMPLEX_UNIT_SP, textSp)
+                    views.setInt(txt, "setMaxLines", if (twoLines) 2 else 1)
                     views.setViewVisibility(txt, if (icons) View.GONE else View.VISIBLE)
                     views.setOnClickPendingIntent(cell, openUrl(context, id * 100 + idx, link.url))
                 }
@@ -200,7 +215,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
 
         /** The logo of a link: a bundled one, one the user added, or a letter in a circle. */
         private fun logoBitmap(context: Context, link: LinksData.Link): Bitmap {
-            val size = 96
+            val size = 144
             var loaded: Bitmap? = null
             try {
                 val logo = link.logo
