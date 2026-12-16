@@ -7,6 +7,7 @@ import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/container_detail_screen.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart' show describeHubAlert;
 import 'package:beszel_pro/services/beszel_api.dart';
+import 'package:beszel_pro/services/container_actions.dart';
 import 'package:beszel_pro/services/notification_service.dart';
 import 'package:beszel_pro/services/pocketbase_service.dart';
 import 'package:beszel_pro/utils/forecast.dart';
@@ -57,6 +58,8 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   ChartRange _range = ChartRange.hour;
   List<StatsPoint> _points = [];
   List<ContainerInfo> _containers = [];
+  String _containerQuery = '';
+  int _containerFilter = 0; // 0 all, 1 running, 2 stopped
   List<SystemdService> _services = [];
   List<SmartDevice> _smart = [];
   List<double?> _weekCpu = [];
@@ -1550,6 +1553,14 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
 
   List<Widget> _containersTab() {
     final running = _containers.where((c) => c.isRunning).length;
+    final q = _containerQuery.trim().toLowerCase();
+    final shown = _containers.where((c) {
+      if (_containerFilter == 1 && !c.isRunning) return false;
+      if (_containerFilter == 2 && c.isRunning) return false;
+      if (q.isEmpty) return true;
+      return c.name.toLowerCase().contains(q) ||
+          c.image.toLowerCase().contains(q);
+    }).toList();
     return [
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -1558,7 +1569,38 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
       ),
-      for (final c in _containers)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TextField(
+          decoration: InputDecoration(
+            hintText: tr('search'),
+            prefixIcon: const Icon(Icons.search),
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+          onChanged: (v) => setState(() => _containerQuery = v),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final e in [
+              MapEntry(0, tr('total')),
+              MapEntry(1, tr('c_running')),
+              MapEntry(2, tr('c_stopped')),
+            ])
+              ChoiceChip(
+                label: Text(e.value),
+                selected: _containerFilter == e.key,
+                showCheckmark: false,
+                onSelected: (_) => setState(() => _containerFilter = e.key),
+              ),
+          ],
+        ),
+      ),
+      for (final c in shown)
         Card(
           margin: const EdgeInsets.only(bottom: 8),
           child: InkWell(
@@ -1599,6 +1641,24 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
                         const SizedBox(width: 4),
                         Pill(text: tr('unhealthy'), color: Colors.red),
                       ],
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: IconButton(
+                          padding: EdgeInsets.zero,
+                          iconSize: 20,
+                          icon: const Icon(Icons.restart_alt),
+                          tooltip: tr('restart_do'),
+                          onPressed: () async {
+                            final ok = await ContainerActions.restart(
+                              context,
+                              _system,
+                              c.name,
+                            );
+                            if (ok && mounted) _loadContainers();
+                          },
+                        ),
+                      ),
                     ],
                   ),
                   if (c.image.isNotEmpty)

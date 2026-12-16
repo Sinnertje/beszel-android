@@ -620,18 +620,35 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _settingsButton() {
-    return IconButton(
-      icon: const Icon(Icons.settings_outlined),
-      tooltip: tr('nav_settings'),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => Scaffold(
-            appBar: AppBar(title: Text(tr('nav_settings'))),
-            body: SettingsTab(systems: _systems),
-          ),
+  void _openSettings() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(tr('nav_settings'))),
+          body: SettingsTab(systems: _systems),
         ),
       ),
+    );
+  }
+
+  /// The menu with three dots: sorting (Overview only) and Settings.
+  Widget _menuButton({bool sort = false}) {
+    Widget item(IconData icon, String label) => Row(
+      children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+    );
+    return PopupMenuButton<String>(
+      tooltip: tr('menu_more'),
+      onSelected: (v) {
+        if (v == 'sort') _showSortSheet();
+        if (v == 'settings') _openSettings();
+      },
+      itemBuilder: (_) => [
+        if (sort) PopupMenuItem(value: 'sort', child: item(Icons.sort, tr('sort_by'))),
+        PopupMenuItem(
+          value: 'settings',
+          child: item(Icons.settings_outlined, tr('nav_settings')),
+        ),
+      ],
     );
   }
 
@@ -716,19 +733,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                     )
                   : const SizedBox.shrink(),
             ),
-            IconButton(
-              icon: const Icon(Icons.sort),
-              tooltip: tr('sort_by'),
-              onPressed: _showSortSheet,
-            ),
             _alertsButton(),
-            _settingsButton(),
+            _menuButton(sort: true),
           ],
         );
       case 1:
         return AppBar(
           title: Text(tr('nav_infra')),
-          actions: [_settingsButton()],
+          actions: [_menuButton()],
         );
       case 2:
         return AppBar(
@@ -742,13 +754,13 @@ class _DashboardScreenState extends State<DashboardScreen>
                 onPressed: () => LinksTab.editMode.value = !editing,
               ),
             ),
-            _settingsButton(),
+            _menuButton(),
           ],
         );
       default:
         return AppBar(
           title: Text(tr('nav_terminal')),
-          actions: [_settingsButton()],
+          actions: [_menuButton()],
         );
     }
   }

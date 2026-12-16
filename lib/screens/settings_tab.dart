@@ -6,17 +6,62 @@ import 'package:beszel_pro/screens/dashboard_screen.dart';
 import 'package:beszel_pro/screens/notification_settings_screen.dart';
 import 'package:beszel_pro/screens/user_info_screen.dart';
 import 'package:beszel_pro/services/native_bridge.dart';
+import 'package:beszel_pro/services/settings_backup.dart';
 import 'package:beszel_pro/screens/connection_settings_screen.dart';
 import 'package:beszel_pro/screens/widget_settings_screen.dart';
 import 'package:beszel_pro/widgets/language_menu.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Settings tab: the entries that used to live in the account menu.
 class SettingsTab extends StatelessWidget {
   final List<System> systems;
 
   const SettingsTab({super.key, required this.systems});
+
+  Future<void> _settingsBackup(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(tr('sbackup_hint')),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy),
+              title: Text(tr('sbackup_export')),
+              onTap: () => Navigator.pop(ctx, 'export'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.paste),
+              title: Text(tr('sbackup_import')),
+              onTap: () => Navigator.pop(ctx, 'import'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == 'export') {
+      final text = await SettingsBackup.exportText();
+      await Clipboard.setData(ClipboardData(text: text));
+      messenger.showSnackBar(SnackBar(content: Text(tr('sbackup_copied'))));
+    } else if (choice == 'import') {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      try {
+        final n = await SettingsBackup.importText(data?.text ?? '');
+        messenger.showSnackBar(
+          SnackBar(content: Text(tr('sbackup_done', args: ['$n']))),
+        );
+      } catch (_) {
+        messenger.showSnackBar(SnackBar(content: Text(tr('sbackup_bad'))));
+      }
+    }
+  }
 
   Future<void> _pickShortcut(BuildContext context) async {
     final options = <(String, String)>[
@@ -125,6 +170,11 @@ class SettingsTab extends StatelessWidget {
               builder: (_) => const ConnectionSettingsScreen(),
             ),
           ),
+        ),
+        tile(
+          Icons.save_alt,
+          tr('sbackup_title'),
+          () => _settingsBackup(context),
         ),
         tile(
           Icons.add_to_home_screen,
