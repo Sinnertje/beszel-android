@@ -239,15 +239,11 @@ class LinksWidgetProvider : AppWidgetProvider() {
             val columns = if (icons) CELLS_PER_ROW else 4
             val options = manager.getAppWidgetOptions(id)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-            val available = minHeight - 30
+            val available = minHeight - 18
             val rowsAllowed = ((available + 6) / 40).coerceIn(1, MAX_ROWS)
             val capacity = rowsAllowed * columns
             val shown = chosen.take(capacity)
-            val baseTitle = if (isAll) "Alle links" else if (isGroup) groupName else "Favoriete links"
-            views.setTextViewText(
-                R.id.links_title,
-                if (chosen.size > shown.size) "$baseTitle · ${shown.size}/${chosen.size} (maak de widget groter)" else baseTitle
-            )
+            views.setViewVisibility(R.id.links_title, View.GONE)
             val rowsUsed = if (shown.isEmpty()) 0 else (shown.size + columns - 1) / columns
 
             if (shown.isEmpty()) {

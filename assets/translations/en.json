@@ -327,6 +327,8 @@
   "conn_test": "Test now",
   "conn_last_check": "Last check",
   "nav_terminal": "Terminal",
+  "term_key_none_short": "No SSH key yet",
+  "term_key_menu": "SSH key",
   "term_key_title": "SSH key of this phone",
   "term_key_none": "No key yet. Create one, then add the public key to the servers you want to use (in the file authorized_keys).",
   "term_key_create": "Create key",

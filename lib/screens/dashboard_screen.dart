@@ -632,7 +632,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   /// The menu with three dots: sorting (Overview only) and Settings.
-  Widget _menuButton({bool sort = false}) {
+  Widget _menuButton({bool sort = false, bool sshKey = false}) {
     Widget item(IconData icon, String label) => Row(
       children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
     );
@@ -640,10 +640,16 @@ class _DashboardScreenState extends State<DashboardScreen>
       tooltip: tr('menu_more'),
       onSelected: (v) {
         if (v == 'sort') _showSortSheet();
+        if (v == 'sshkey') TerminalTab.showKeySheet(context);
         if (v == 'settings') _openSettings();
       },
       itemBuilder: (_) => [
         if (sort) PopupMenuItem(value: 'sort', child: item(Icons.sort, tr('sort_by'))),
+        if (sshKey)
+          PopupMenuItem(
+            value: 'sshkey',
+            child: item(Icons.vpn_key_outlined, tr('term_key_menu')),
+          ),
         PopupMenuItem(
           value: 'settings',
           child: item(Icons.settings_outlined, tr('nav_settings')),
@@ -760,7 +766,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       default:
         return AppBar(
           title: Text(tr('nav_terminal')),
-          actions: [_menuButton()],
+          actions: [_menuButton(sshKey: true)],
         );
     }
   }
