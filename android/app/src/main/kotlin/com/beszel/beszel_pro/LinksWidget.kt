@@ -89,6 +89,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
         const val KEY_SOURCE = "source_"
         const val KEY_STYLE = "style_"
         private const val CELLS_PER_ROW = 6
+        private const val MAX_ROWS = 5
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -119,15 +120,20 @@ class LinksWidgetProvider : AppWidgetProvider() {
                 isGroup -> all.filter { it.group == groupName }
                 else -> all.filter { it.starred }
             }
-            views.setTextViewText(R.id.links_title, if (isAll) "Alle links" else if (isGroup) groupName else "Favoriete links")
+            
 
             val columns = if (icons) CELLS_PER_ROW else 4
             val options = manager.getAppWidgetOptions(id)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
             val available = minHeight - 30
-            val rowsAllowed = ((available + 6) / 40).coerceIn(1, 3)
+            val rowsAllowed = ((available + 6) / 40).coerceIn(1, MAX_ROWS)
             val capacity = rowsAllowed * columns
             val shown = chosen.take(capacity)
+            val baseTitle = if (isAll) "Alle links" else if (isGroup) groupName else "Favoriete links"
+            views.setTextViewText(
+                R.id.links_title,
+                if (chosen.size > shown.size) "$baseTitle · ${shown.size}/${chosen.size} (maak de widget groter)" else baseTitle
+            )
             val rowsUsed = if (shown.isEmpty()) 0 else (shown.size + columns - 1) / columns
 
             if (shown.isEmpty()) {
@@ -142,7 +148,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
 
             val res = context.resources
             val pkg = context.packageName
-            for (r in 0 until 3) {
+            for (r in 0 until MAX_ROWS) {
                 val rowId = res.getIdentifier("lrow$r", "id", pkg)
                 views.setViewVisibility(rowId, if (r < rowsUsed) View.VISIBLE else View.GONE)
                 for (c in 0 until CELLS_PER_ROW) {
