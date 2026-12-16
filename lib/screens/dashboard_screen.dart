@@ -697,11 +697,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     switch (_tab) {
       case 0:
         return AppBar(
-          title: Row(
+          title: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(tr('app_title')),
-              const SizedBox(width: 10),
               ValueListenableBuilder<String>(
                 valueListenable: PocketBaseService().mode,
                 builder: (_, m, _) => Tooltip(
@@ -711,7 +711,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                     children: [
                       Icon(
                         m == 'home' ? Icons.home_outlined : Icons.public,
-                        size: 16,
+                        size: 14,
                         color: m == 'home' ? Colors.greenAccent : Colors.white54,
                       ),
                       const SizedBox(width: 3),

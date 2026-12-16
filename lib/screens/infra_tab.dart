@@ -75,28 +75,62 @@ class _InfraTabState extends State<InfraTab> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: 0, label: Text(tr('tab_overview'))),
-                ButtonSegment(value: 1, label: Text(tr('analytics'))),
-              ],
-              selected: {_view},
-              onSelectionChanged: (v) => setState(() => _view = v.first),
-            ),
+        SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            children: [
+              for (final e in [
+                MapEntry(0, tr('tab_overview')),
+                MapEntry(1, tr('analytics')),
+                MapEntry(2, tr('forecast_title')),
+                MapEntry(3, tr('backup_card_title')),
+                MapEntry(4, tr('cert_title')),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(e.value),
+                    selected: _view == e.key,
+                    showCheckmark: false,
+                    onSelected: (_) => setState(() => _view = e.key),
+                  ),
+                ),
+            ],
           ),
         ),
-        Expanded(
-          child: _view == 0
-              ? _overview(context)
-              : AnalyticsView(systems: systems),
-        ),
+        Expanded(child: _body(context)),
       ],
     );
+  }
+
+  Widget _body(BuildContext context) {
+    switch (_view) {
+      case 1:
+        return AnalyticsView(systems: systems);
+      case 2:
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          children: [
+            DiskForecastList(
+              systems: systems.where((s) => s.isUp).toList(),
+            ),
+          ],
+        );
+      case 3:
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          children: const [BackupsCard()],
+        );
+      case 4:
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          children: const [CertificatesCard()],
+        );
+      default:
+        return _overview(context);
+    }
   }
 
   Widget _overview(BuildContext context) {
@@ -241,12 +275,6 @@ class _InfraTabState extends State<InfraTab> {
               ),
             ),
           ),
-        _section(context, tr('forecast_title')),
-        DiskForecastList(systems: active),
-        _section(context, tr('backup_card_title')),
-        const BackupsCard(),
-        _section(context, tr('cert_title')),
-        const CertificatesCard(),
         _section(context, tr('infra_top_containers')),
         if (topContainers.isEmpty)
           Padding(
