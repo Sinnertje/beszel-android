@@ -81,6 +81,17 @@ class SshPrefs {
     await prefs.setInt('ssh_port_$systemId', port);
   }
 
+  /// True when this server is a Proxmox host (used by the Snapshots tab).
+  static Future<bool> isProxmox(String systemId) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('ssh_pve_$systemId') ?? false;
+  }
+
+  static Future<void> setProxmox(String systemId, bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ssh_pve_$systemId', value);
+  }
+
   static Future<String?> hostKey(String host, int port) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('ssh_hostkey_$host:$port');

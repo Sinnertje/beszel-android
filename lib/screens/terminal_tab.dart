@@ -86,36 +86,46 @@ class _TerminalTabState extends State<TerminalTab> {
   Future<bool> _editServer(System s) async {
     final user = TextEditingController(text: await SshPrefs.user(s.id));
     final port = TextEditingController(text: '${await SshPrefs.port(s.id)}');
+    var pve = await SshPrefs.isProxmox(s.id);
     if (!mounted) return false;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.name),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: user,
-              autocorrect: false,
-              decoration: InputDecoration(labelText: tr('term_user')),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(s.name),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: user,
+                autocorrect: false,
+                decoration: InputDecoration(labelText: tr('term_user')),
+              ),
+              TextField(
+                controller: port,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: tr('term_port')),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('term_is_pve')),
+                subtitle: Text(tr('term_is_pve_hint')),
+                value: pve,
+                onChanged: (v) => setLocal(() => pve = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(tr('term_cancel')),
             ),
-            TextField(
-              controller: port,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: tr('term_port')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(tr('term_save')),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(tr('term_cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(tr('term_save')),
-          ),
-        ],
       ),
     );
     if (ok != true || user.text.trim().isEmpty) return false;
@@ -124,6 +134,7 @@ class _TerminalTabState extends State<TerminalTab> {
       user.text.trim(),
       int.tryParse(port.text.trim()) ?? 22,
     );
+    await SshPrefs.setProxmox(s.id, pve);
     await _loadLabels();
     return true;
   }

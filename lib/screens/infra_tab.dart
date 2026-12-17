@@ -1,6 +1,7 @@
 import 'package:beszel_pro/widgets/backups_card.dart';
 import 'package:beszel_pro/widgets/certificates_card.dart';
 import 'package:beszel_pro/widgets/kuma_view.dart';
+import 'package:beszel_pro/widgets/snapshots_view.dart';
 import 'package:beszel_pro/widgets/disk_forecast_list.dart';
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
@@ -56,6 +57,8 @@ String _infraTabName(int id) {
       return tr('tab_certs');
     case 5:
       return tr('tab_updates');
+    case 7:
+      return tr('tab_snapshots');
     default:
       return tr('tab_kuma');
   }
@@ -181,6 +184,8 @@ class _InfraTabState extends State<InfraTab> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           children: const [BackupsCard()],
         );
+      case 7:
+        return SnapshotsView(systems: systems);
       case 6:
         return const KumaView();
       case 5:

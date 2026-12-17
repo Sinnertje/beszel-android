@@ -2,9 +2,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Order and visibility of the tabs at the top of the Infra page.
 /// Tab ids: 0 overview, 1 analytics, 2 disk forecast, 3 backups,
-/// 4 certificates, 5 updates, 6 monitors.
+/// 4 certificates, 5 updates, 6 monitors, 7 snapshots.
 class InfraTabsPrefs {
-  static const allIds = [0, 1, 2, 3, 4, 5, 6];
+  static const allIds = [0, 1, 2, 3, 4, 5, 6, 7];
   static const _orderKey = 'infra_tab_order';
   static const _hiddenKey = 'infra_tab_hidden';
 

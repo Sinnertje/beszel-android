@@ -29,7 +29,7 @@ class SettingsBackup {
     'bg_check_on',
     'infra_tab_hidden',
   };
-  static const _prefixes = ['ssh_user_', 'ssh_port_'];
+  static const _prefixes = ['ssh_user_', 'ssh_port_', 'ssh_pve_'];
   static const _version = 1;
 
   static bool _wanted(String k) =>
