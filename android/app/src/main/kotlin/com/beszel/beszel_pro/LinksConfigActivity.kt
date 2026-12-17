@@ -95,7 +95,8 @@ class LinksConfigActivity : Activity() {
         AlertDialog.Builder(this)
             .setTitle("Status-bolletje bij elk logo?")
             .setMessage("Groen = bereikbaar, rood = niet bereikbaar, grijs = onbekend (bijvoorbeeld een thuisadres terwijl je onderweg bent). Wordt ongeveer elke 30 minuten ververst.")
-            .setItems(arrayOf("Nee", "Ja")) { _, which -> save(sourceKey, style, which == 1) }
+            .setPositiveButton("Ja") { _, _ -> save(sourceKey, style, true) }
+            .setNeutralButton("Nee") { _, _ -> save(sourceKey, style, false) }
             .setNegativeButton("Annuleren", null)
             .show()
     }
