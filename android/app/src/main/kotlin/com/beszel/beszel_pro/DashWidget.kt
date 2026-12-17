@@ -48,6 +48,8 @@ object DashPrefs {
     fun blocks(c: Context, id: Int): List<String> =
         (p(c).getString("blocks_$id", DEFAULT_BLOCKS) ?: DEFAULT_BLOCKS).split(",").filter { it in ALL }
 
+    fun isConfigured(c: Context, id: Int): Boolean = p(c).contains("blocks_$id")
+
     fun linksSource(c: Context, id: Int): String = p(c).getString("links_$id", "starred") ?: "starred"
 
     fun shortcuts(c: Context, id: Int): List<String> =

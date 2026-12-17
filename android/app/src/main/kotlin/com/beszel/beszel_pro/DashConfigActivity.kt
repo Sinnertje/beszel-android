@@ -7,7 +7,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -41,6 +41,8 @@ class DashConfigActivity : Activity() {
             return
         }
 
+        // Widget ids are reused by Android: a brand new widget starts with a dark background.
+        if (!DashPrefs.isConfigured(this, appWidgetId)) WidgetBg.set(this, appWidgetId, WidgetBg.DEFAULT)
         val current = DashPrefs.blocks(this, appWidgetId)
         order.addAll(current)
         for (b in DashPrefs.ALL) if (!order.contains(b)) order.add(b)
@@ -99,7 +101,7 @@ class DashConfigActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val box = CheckBox(this).apply {
+            val box = Switch(this).apply {
                 text = DashPrefs.NAMES[key] ?: key
                 textSize = 16f
                 isChecked = enabled.contains(key)
