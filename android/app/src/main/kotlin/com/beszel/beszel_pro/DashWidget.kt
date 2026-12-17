@@ -397,6 +397,13 @@ class DashWidgetProvider : HubWidgetProvider() {
         private fun calm(color: Int, st: DashPrefs.Style): Int =
             if (st.calm && color == WidgetDraw.COLOR_OK) CALM else color
 
+        /** Vertical padding of a row: [base] dp plus half of the extra room on top and bottom. */
+        private fun rowPad(context: Context, v: RemoteViews, id: Int, base: Int, ex: Int) {
+            val d = context.resources.displayMetrics.density
+            val px = ((base + ex / 2f) * d).toInt()
+            v.setViewPadding(id, 0, px, 0, px)
+        }
+
         private fun size(v: RemoteViews, id: Int, base: Float, st: DashPrefs.Style) {
             v.setTextViewTextSize(id, SP, base * st.scale)
         }
@@ -474,14 +481,41 @@ class DashWidgetProvider : HubWidgetProvider() {
 
             val options = manager.getAppWidgetOptions(id)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
-            val available = minHeight - 24
+            val maxHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minHeight)
+            val portrait = context.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT
+            val available = (if (portrait && maxHeight > 0) maxHeight else minHeight) - 28
             val st = DashPrefs.style(context, id)
             val planned = plan(context, id, blocks, data, available, st)
             val plans = planned.plans
             val density = context.resources.displayMetrics.density
             val pad = if (st.cards > 0) (8 * density).toInt() else 0
-            // Spare room goes to the links block (or the last block): its card grows and the content is centred.
-            val fillIndex = if (st.cards > 0 && planned.leftover >= 20) {
+            // Spare room: first spread over the rows (more air between rows, bigger logos), up to a limit per block.
+            val caps = mapOf("servers" to 16, "links" to 50, "attention" to 8, "temp" to 8, "backups" to 8, "kuma" to 8)
+            val extra = HashMap<String, Int>()
+            var remaining = planned.leftover - 4
+            val active = plans.filter { it.rows > 0 && caps.containsKey(it.type) }
+            if (remaining > 0 && active.isNotEmpty()) {
+                var pool = remaining
+                for (round in 0 until 3) {
+                    val units = active.filter { (extra[it.type] ?: 0) < caps[it.type]!! }.sumOf { it.rows }
+                    if (units == 0 || pool <= 0) break
+                    val per = pool / units
+                    if (per <= 0) break
+                    for (q in active) {
+                        val cur = extra[q.type] ?: 0
+                        val cap = caps[q.type]!!
+                        if (cur < cap) {
+                            val add = minOf(per, cap - cur)
+                            extra[q.type] = cur + add
+                            pool -= add * q.rows
+                        }
+                    }
+                }
+                remaining = pool
+            }
+            // What is still left goes to the links block (or the last block): its card grows, content centred.
+            val fillIndex = if (st.cards > 0 && remaining >= 20) {
                 val li = plans.indexOfFirst { it.type == "links" }
                 if (li >= 0) li else plans.size - 1
             } else -1
@@ -494,12 +528,12 @@ class DashWidgetProvider : HubWidgetProvider() {
                     )
                 }
                 val child = when (p.type) {
-                    "servers" -> serversBlock(context, id, data, p.rows, st)
-                    "attention" -> attentionBlock(context, id, data, p.rows, st)
-                    "links" -> linksBlock(context, id, p.rows, st)
-                    "temp" -> tempBlock(context, data, p.rows, st)
-                    "backups" -> backupsBlock(context, data, p.rows, st)
-                    "kuma" -> kumaBlock(context, id, data, p.rows, st)
+                    "servers" -> serversBlock(context, id, data, p.rows, st, extra[p.type] ?: 0)
+                    "attention" -> attentionBlock(context, id, data, p.rows, st, extra[p.type] ?: 0)
+                    "links" -> linksBlock(context, id, p.rows, st, extra[p.type] ?: 0)
+                    "temp" -> tempBlock(context, data, p.rows, st, extra[p.type] ?: 0)
+                    "backups" -> backupsBlock(context, data, p.rows, st, extra[p.type] ?: 0)
+                    "kuma" -> kumaBlock(context, id, data, p.rows, st, extra[p.type] ?: 0)
                     "network" -> networkBlock(context, id, data, st)
                     "shortcuts" -> shortcutsBlock(context, id, st)
                     else -> null
@@ -521,7 +555,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             manager.updateAppWidget(id, views)
         }
 
-        private fun serversBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun serversBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_servers)
             size(v, R.id.srv_title, 15f, st)
             size(v, R.id.srv_time, 12f, st)
@@ -552,6 +586,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                 }
                 val s = sorted[i]
                 v.setViewVisibility(SROW[i], View.VISIBLE)
+                rowPad(context, v, SROW[i], 2, ex)
                 val dot = when (s.status) {
                     "up" -> WidgetDraw.COLOR_OK
                     "down" -> WidgetDraw.COLOR_BAD
@@ -575,7 +610,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun attentionBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun attentionBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_attention)
             size(v, R.id.dat_title, 13f, st)
             size(v, R.id.dat_status, 13f, st)
@@ -596,6 +631,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setViewVisibility(DAL[i], View.GONE)
                 } else {
                     v.setViewVisibility(DAL[i], View.VISIBLE)
+                    rowPad(context, v, DAL[i], 1, ex)
                     val more = if (i == rows - 1 && lines.size > rows) "  +${lines.size - rows}" else ""
                     v.setTextViewText(DAL[i], line.text + more)
                     v.setTextColor(DAL[i], if (line.level >= 2) WidgetDraw.COLOR_BAD else WidgetDraw.COLOR_WARN)
@@ -605,7 +641,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun linksBlock(context: Context, id: Int, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun linksBlock(context: Context, id: Int, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_links)
             size(v, DLTXT, 10f, st)
             val chosen = chosenLinks(context, id)
@@ -617,8 +653,13 @@ class DashWidgetProvider : HubWidgetProvider() {
                 v.setViewVisibility(R.id.dlmsg, View.GONE)
             }
             val rowsUsed = if (shown.isEmpty()) 0 else (shown.size + 3) / 4
+            val bigger = ex > 0 && android.os.Build.VERSION.SDK_INT >= 31
+            val imgDp = minOf(72, 36 + (ex * 0.7f).toInt()).toFloat()
             for (r in 0 until 4) {
                 v.setViewVisibility(DLROW[r], if (r < rowsUsed) View.VISIBLE else View.GONE)
+                if (bigger && r < rowsUsed) {
+                    v.setViewLayoutHeight(DLROW[r], (58 + ex).toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP)
+                }
                 for (c in 0 until 4) {
                     val i = r * 4 + c
                     if (i >= shown.size) {
@@ -627,6 +668,10 @@ class DashWidgetProvider : HubWidgetProvider() {
                     }
                     val link = shown[i]
                     v.setViewVisibility(DLCELL[i], View.VISIBLE)
+                    if (bigger) {
+                        v.setViewLayoutWidth(DLIMG[i], imgDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        v.setViewLayoutHeight(DLIMG[i], imgDp, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                    }
                     v.setImageViewBitmap(DLIMG[i], LinksWidgetProvider.logoBitmap(context, link))
                     v.setTextViewText(DLTXT[i], link.name)
                     v.setOnClickPendingIntent(DLCELL[i], LinksWidgetProvider.openUrl(context, id * 1000 + 200 + i, link.url))
@@ -635,7 +680,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun tempBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun tempBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_temp)
             size(v, R.id.tmp_title, 13f, st)
             size(v, TNAME, 12f, st)
@@ -650,6 +695,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setViewVisibility(TROW[i], View.GONE)
                 } else {
                     v.setViewVisibility(TROW[i], View.VISIBLE)
+                    rowPad(context, v, TROW[i], 1, ex)
                     v.setTextViewText(TNAME[i], s.name)
                     v.setTextViewText(TVAL[i], "${s.temp!!.toInt()} °C")
                     v.setTextColor(TVAL[i], calm(WidgetDraw.tempColor(s.temp), st))
@@ -658,7 +704,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun backupsBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun backupsBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_backups)
             size(v, R.id.bak_title, 13f, st)
             size(v, BNAME, 12f, st)
@@ -673,6 +719,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setViewVisibility(BROW[i], View.GONE)
                 } else {
                     v.setViewVisibility(BROW[i], View.VISIBLE)
+                    rowPad(context, v, BROW[i], 1, ex)
                     v.setTextViewText(BNAME[i], b.name)
                     val text = if (b.hours >= 0) formatAge(b.hours) else b.note
                     v.setTextViewText(BVAL[i], text)
@@ -682,7 +729,7 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun kumaBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
+        private fun kumaBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style, ex: Int): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_kuma)
             size(v, R.id.kum_title, 13f, st)
             size(v, R.id.kum_summary, 13f, st)
@@ -704,6 +751,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setViewVisibility(KNAME[i], View.GONE)
                 } else {
                     v.setViewVisibility(KNAME[i], View.VISIBLE)
+                    rowPad(context, v, KNAME[i], 1, ex)
                     v.setTextViewText(KNAME[i], "● $name")
                 }
             }
