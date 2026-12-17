@@ -14,8 +14,11 @@ class RebootCheck {
   static bool _running = false;
   static const _every = Duration(minutes: 30);
 
+  // The Raspberry Pi keeps kernels for several models next to each other with the
+  // same version (6.18.65+rpt-rpi-v6, -v7, -v8). The suffix after the version is
+  // therefore cut off before comparing, so a sibling kernel is not "newer".
   static const _script =
-      r'''if [ -f /var/run/reboot-required ]; then echo reboot; else cur=$(uname -r); new=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed 's|/boot/vmlinuz-||' | sort -V | tail -1); if [ -n "$new" ] && [ "$new" != "$cur" ] && [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -1)" = "$new" ]; then echo reboot; else echo ok; fi; fi''';
+      r'''if [ -f /var/run/reboot-required ]; then echo reboot; else cur=$(uname -r | sed -E 's/(\+rpt)?-rpi-.*$//'); new=$(ls -1 /boot/vmlinuz-* 2>/dev/null | sed -E 's|/boot/vmlinuz-||; s/(\+rpt)?-rpi-.*$//' | sort -V | tail -1); if [ -n "$new" ] && [ "$new" != "$cur" ] && [ "$(printf '%s\n%s\n' "$cur" "$new" | sort -V | tail -1)" = "$new" ]; then echo reboot; else echo ok; fi; fi''';
 
   static bool get running => _running;
 
