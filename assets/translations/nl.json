@@ -529,5 +529,6 @@
   "term_copy_last": "Laatste {} regels",
   "term_copied": "Gekopieerd",
   "term_done": "Klaar",
-  "term_select_hint": "Houd een woord ingedrukt en sleep de handvatten. Tik daarna op Kopiëren."
+  "term_select_hint": "Houd een woord ingedrukt en sleep de handvatten. Tik daarna bovenaan op Kopieer selectie.",
+  "term_copy_selection": "Kopieer selectie"
 }

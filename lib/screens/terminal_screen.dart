@@ -53,6 +53,8 @@ class _TerminalScreenState extends State<TerminalScreen> {
     _outSub?.cancel();
     _errSub?.cancel();
     _client?.close();
+    _selScroll.dispose();
+    _sel.dispose();
     super.dispose();
   }
 
@@ -199,28 +201,47 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
   bool _selecting = false;
   String _snapshot = '';
+  final _selScroll = ScrollController();
+  final _sel = ValueNotifier<TextSelection>(const TextSelection.collapsed(offset: 0));
 
   /// Freezes the screen as normal text, so a piece of it can be selected.
   void _startSelect() {
     setState(() {
       _snapshot = _textLines().join('\n');
       _selecting = true;
+      _sel.value = const TextSelection.collapsed(offset: 0);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_selScroll.hasClients) {
+        _selScroll.jumpTo(_selScroll.position.maxScrollExtent);
+      }
     });
   }
 
+  /// Copies the part that is selected (our own button, because the Android
+  /// menu can end up below the screen when the selection is at the bottom).
+  Future<void> _copySelection() async {
+    final sel = _sel.value;
+    if (!sel.isValid || sel.isCollapsed || sel.end > _snapshot.length) return;
+    await _copyText(_snapshot.substring(sel.start, sel.end));
+  }
+
   Widget _selectScaffold() {
-    final scroll = ScrollController();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
-    });
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('term_select')),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => setState(() => _selecting = false),
         ),
         actions: [
+          ValueListenableBuilder<TextSelection>(
+            valueListenable: _sel,
+            builder: (_, sel, __) => FilledButton.icon(
+              onPressed: (sel.isValid && !sel.isCollapsed) ? _copySelection : null,
+              icon: const Icon(Icons.copy, size: 18),
+              label: Text(tr('term_copy_selection')),
+            ),
+          ),
           TextButton(
             onPressed: () => _copyText(_snapshot),
             child: Text(tr('term_copy_all')),
@@ -246,10 +267,11 @@ class _TerminalScreenState extends State<TerminalScreen> {
             ),
             Expanded(
               child: SingleChildScrollView(
-                controller: scroll,
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                controller: _selScroll,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 200),
                 child: SelectableText(
                   _snapshot,
+                  onSelectionChanged: (sel, _) => _sel.value = sel,
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 13,
