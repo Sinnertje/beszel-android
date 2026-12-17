@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/dl_block">
+<TextView android:id="@+id/dlmsg" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
+<LinearLayout android:id="@+id/dlrow0" android:layout_width="match_parent" android:layout_height="58dp" android:orientation="horizontal">
+<LinearLayout android:id="@+id/dlcell0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg0" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt0" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg1" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt1" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg2" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt2" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg3" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt3" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/dlrow1" android:layout_width="match_parent" android:layout_height="58dp" android:orientation="horizontal">
+<LinearLayout android:id="@+id/dlcell4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg4" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt4" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg5" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt5" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg6" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt6" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg7" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt7" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/dlrow2" android:layout_width="match_parent" android:layout_height="58dp" android:orientation="horizontal">
+<LinearLayout android:id="@+id/dlcell8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg8" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt8" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg9" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt9" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell10" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg10" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt10" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell11" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg11" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt11" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+</LinearLayout>
+<LinearLayout android:id="@+id/dlrow3" android:layout_width="match_parent" android:layout_height="58dp" android:orientation="horizontal">
+<LinearLayout android:id="@+id/dlcell12" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg12" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt12" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell13" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg13" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt13" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell14" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg14" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt14" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/dlcell15" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+<ImageView android:id="@+id/dlimg15" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" />
+<TextView android:id="@+id/dltxt15" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="10sp" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>

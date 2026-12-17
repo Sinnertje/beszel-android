@@ -29,6 +29,7 @@ object HubApi {
         val disk: Double?,
         val temp: Double?,
         val secUpdates: Int? = null,
+        val bw: Double? = null,
     )
 
     fun systems(context: Context): List<Sys> {
@@ -51,6 +52,7 @@ object HubApi {
                     disk = info?.numberOrNull("dp"),
                     temp = info?.numberOrNull("dt"),
                     secUpdates = info?.optJSONArray("pu")?.let { if (it.length() > 1) it.optInt(1) else null },
+                    bw = info?.numberOrNull("bb") ?: info?.numberOrNull("b")?.let { it * 1024.0 * 1024.0 },
                 )
             )
         }
@@ -78,6 +80,7 @@ object HubApi {
                     if (x.mem != null) o.put("mem", x.mem)
                     if (x.disk != null) o.put("disk", x.disk)
                     if (x.temp != null) o.put("temp", x.temp)
+                    if (x.bw != null) o.put("bw", x.bw)
                     arr.put(o)
                 }
                 prefs.edit()
@@ -104,6 +107,7 @@ object HubApi {
                             mem = o.numberOrNull("mem"),
                             disk = o.numberOrNull("disk"),
                             temp = o.numberOrNull("temp"),
+                            bw = o.numberOrNull("bw"),
                         )
                     )
                 }

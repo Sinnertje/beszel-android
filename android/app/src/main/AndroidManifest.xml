@@ -74,6 +74,26 @@
                 android:resource="@xml/attention_widget_info" />
         </receiver>
         <receiver
+            android:name=".DashWidgetProvider"
+            android:exported="true"
+            android:label="Haven dashboard">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dash_widget_info" />
+        </receiver>
+        <activity
+            android:name=".DashConfigActivity"
+            android:exported="true"
+            android:label="Haven dashboard"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver
             android:name=".SummaryWidgetProvider"
             android:exported="true"
             android:label="Haven samenvatting">

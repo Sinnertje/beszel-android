@@ -158,10 +158,29 @@ class _DashboardScreenState extends State<DashboardScreen>
   /// Opens the tab a home-screen shortcut asked for.
   Future<void> _applyStartTab() async {
     final name = await NativeBridge.getStartTab();
-    if (name.isEmpty || !mounted) return;
-    const tabs = {'overview': 0, 'servers': 0, 'infra': 1, 'links': 2, 'terminal': 3};
-    final i = tabs[name];
-    if (i != null) _selectTab(i);
+    final sid = await NativeBridge.getStartSystem();
+    if (!mounted) return;
+    if (name.isNotEmpty) {
+      const tabs = {'overview': 0, 'servers': 0, 'infra': 1, 'links': 2, 'terminal': 3};
+      final i = tabs[name];
+      if (i != null) _selectTab(i);
+    }
+    if (sid.isNotEmpty) {
+      _pendingSystem = sid;
+      _openPendingSystem();
+    }
+  }
+
+  /// A server asked for by a widget row; opened as soon as the servers are loaded.
+  String? _pendingSystem;
+
+  void _openPendingSystem() {
+    final sid = _pendingSystem;
+    if (sid == null || !mounted) return;
+    final i = _systems.indexWhere((s) => s.id == sid);
+    if (i < 0) return;
+    _pendingSystem = null;
+    _openSystem(_systems[i]);
   }
 
   /// Re-checks home/away and, when the address changed, reconnects.
@@ -286,6 +305,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       });
       _fetchCumulativeTraffic();
       _fetchActiveHubAlerts();
+      _openPendingSystem();
     } catch (e) {
       if (!mounted) return;
       final errString = e.toString();

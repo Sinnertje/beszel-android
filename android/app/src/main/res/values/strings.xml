@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_description">Status van je servers: online, CPU, geheugen en schijf</string>
+    <string name="widget_dash_description">Alles in één: servers, Let op, links, temperatuur, backups, monitoren, bandbreedte en snelknoppen. Je kiest de blokken en de volgorde.</string>
     <string name="widget_attention_description">Let op: het aantal dingen dat aandacht nodig heeft (offline servers, volle of defecte schijven, updates, backups, certificaten)</string>
     <string name="widget_summary_description">Samenvatting: servers online, gemiddelde CPU en RAM en de CPU van het laatste uur</string>
     <string name="widget_ring_description">Eén server met ringen voor CPU, RAM, schijf en temperatuur</string>

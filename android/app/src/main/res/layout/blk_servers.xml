@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/srv_block">
+<LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/srv_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:text="Servers" />
+<TextView android:id="@+id/srv_time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" />
+<TextView android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="CPU" />
+<TextView android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="RAM" />
+<TextView android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="Schijf" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow0" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot0" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu0" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem0" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk0" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow1" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot1" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu1" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem1" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk1" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow2" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot2" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu2" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem2" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk2" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow3" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot3" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu3" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem3" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk3" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow4" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot4" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname4" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu4" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem4" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk4" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow5" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot5" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname5" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu5" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem5" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk5" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow6" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot6" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname6" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu6" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem6" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk6" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow7" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot7" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu7" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem7" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk7" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow8" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot8" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname8" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu8" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem8" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk8" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:id="@+id/srow9" android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical" android:orientation="horizontal">
+<TextView android:id="@+id/sdot9" android:layout_width="16dp" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="10sp" android:text="●" />
+<TextView android:id="@+id/sname9" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" />
+<TextView android:id="@+id/scpu9" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/smem9" android:layout_width="40dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+<TextView android:id="@+id/sdisk9" android:layout_width="46dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="13sp" />
+</LinearLayout>
+</LinearLayout>

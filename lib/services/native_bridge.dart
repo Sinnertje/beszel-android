@@ -77,6 +77,15 @@ class NativeBridge {
     }
   }
 
+  /// The server a widget row asked for ('' when none). Read once.
+  static Future<String> getStartSystem() async {
+    try {
+      return await _channel.invokeMethod<String>('getStartSystem') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
   /// Asks Android to put a shortcut to a tab on the home screen.
   static Future<bool> pinShortcut(String tab, String label) async {
     try {

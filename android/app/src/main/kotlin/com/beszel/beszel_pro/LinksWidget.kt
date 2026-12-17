@@ -312,7 +312,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
             manager.updateAppWidget(id, views)
         }
 
-        private fun openUrl(context: Context, requestCode: Int, url: String): PendingIntent {
+        fun openUrl(context: Context, requestCode: Int, url: String): PendingIntent {
             val u = url.trim()
             val full = if (u.contains("://")) u else "https://$u"
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(full)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -323,7 +323,7 @@ class LinksWidgetProvider : AppWidgetProvider() {
         }
 
         /** The logo of a link: a bundled one, one the user added, or a letter in a circle. */
-        private fun logoBitmap(context: Context, link: LinksData.Link): Bitmap {
+        fun logoBitmap(context: Context, link: LinksData.Link): Bitmap {
             val size = 144
             var loaded: Bitmap? = null
             try {

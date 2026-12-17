@@ -13,6 +13,9 @@ class MainActivity : FlutterFragmentActivity() {
     /** Tab asked for by a shortcut ("overview", "infra", "links", "terminal"); read once by the app. */
     private var startTab: String = ""
 
+    /** Server id asked for by a widget row; read once by the app. */
+    private var startSystem: String = ""
+
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         remember(intent)
@@ -27,6 +30,8 @@ class MainActivity : FlutterFragmentActivity() {
     private fun remember(intent: Intent?) {
         val tab = intent?.getStringExtra("tab")
         if (!tab.isNullOrEmpty()) startTab = tab
+        val sys = intent?.getStringExtra("system")
+        if (!sys.isNullOrEmpty()) startSystem = sys
     }
 
     /** Asks the launcher to put a shortcut to one tab on the home screen. */
@@ -69,6 +74,11 @@ class MainActivity : FlutterFragmentActivity() {
                     "getStartTab" -> {
                         val t = startTab
                         startTab = ""
+                        result.success(t)
+                    }
+                    "getStartSystem" -> {
+                        val t = startSystem
+                        startSystem = ""
                         result.success(t)
                     }
                     "pinShortcut" -> {
