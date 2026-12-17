@@ -166,6 +166,104 @@ class _TerminalScreenState extends State<TerminalScreen> {
     );
   }
 
+  /// Plain text of the terminal (with the scrollback), without trailing blanks.
+  List<String> _textLines() {
+    final lines = _terminal.buffer
+        .getText()
+        .split('\n')
+        .map((l) => l.trimRight())
+        .toList();
+    while (lines.isNotEmpty && lines.last.isEmpty) {
+      lines.removeLast();
+    }
+    return lines;
+  }
+
+  Future<void> _copyText(String text) async {
+    if (text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('term_copied'))),
+    );
+  }
+
+  /// Copies everything, or only the last [last] lines.
+  Future<void> _copy({int? last}) async {
+    var lines = _textLines();
+    if (last != null && lines.length > last) {
+      lines = lines.sublist(lines.length - last);
+    }
+    await _copyText(lines.join('\n'));
+  }
+
+  bool _selecting = false;
+  String _snapshot = '';
+
+  /// Freezes the screen as normal text, so a piece of it can be selected.
+  void _startSelect() {
+    setState(() {
+      _snapshot = _textLines().join('\n');
+      _selecting = true;
+    });
+  }
+
+  Widget _selectScaffold() {
+    final scroll = ScrollController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
+    });
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('term_select')),
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: () => setState(() => _selecting = false),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => _copyText(_snapshot),
+            child: Text(tr('term_copy_all')),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _selecting = false),
+            child: Text(tr('term_done')),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                tr('term_select_hint'),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                child: SelectableText(
+                  _snapshot,
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 13,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _paste() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
@@ -270,10 +368,26 @@ class _TerminalScreenState extends State<TerminalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_selecting) return _selectScaffold();
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.text_fields),
+            tooltip: tr('term_select'),
+            onPressed: _startSelect,
+          ),
+          PopupMenuButton<int>(
+            icon: const Icon(Icons.copy),
+            tooltip: tr('term_copy_menu'),
+            onSelected: (v) => _copy(last: v == 0 ? null : v),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 0, child: Text(tr('term_copy_all'))),
+              PopupMenuItem(value: 50, child: Text(tr('term_copy_last', args: ['50']))),
+              PopupMenuItem(value: 200, child: Text(tr('term_copy_last', args: ['200']))),
+            ],
+          ),
           IconButton(
             icon: const Icon(Icons.content_paste),
             tooltip: tr('term_paste'),

@@ -522,5 +522,12 @@
   "snap_auth_reason": "Confirm the snapshot action",
   "away_banner": "Hub not reachable. Not at home? Turn the VPN on.",
   "open_vpn": "Open VPN",
-  "vpn_not_found": "WireGuard was not found on this phone"
+  "vpn_not_found": "WireGuard was not found on this phone",
+  "term_select": "Select text",
+  "term_copy_menu": "Copy",
+  "term_copy_all": "Copy all",
+  "term_copy_last": "Last {} lines",
+  "term_copied": "Copied",
+  "term_done": "Done",
+  "term_select_hint": "Press and hold a word, then drag the handles. Then tap Copy."
 }

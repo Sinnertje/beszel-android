@@ -522,5 +522,12 @@
   "snap_auth_reason": "Bevestig de snapshot-actie",
   "away_banner": "Hub niet bereikbaar. Ben je niet thuis? Zet dan de VPN aan.",
   "open_vpn": "VPN openen",
-  "vpn_not_found": "WireGuard is niet gevonden op deze telefoon"
+  "vpn_not_found": "WireGuard is niet gevonden op deze telefoon",
+  "term_select": "Tekst selecteren",
+  "term_copy_menu": "Kopiëren",
+  "term_copy_all": "Alles kopiëren",
+  "term_copy_last": "Laatste {} regels",
+  "term_copied": "Gekopieerd",
+  "term_done": "Klaar",
+  "term_select_hint": "Houd een woord ingedrukt en sleep de handvatten. Tik daarna op Kopiëren."
 }
