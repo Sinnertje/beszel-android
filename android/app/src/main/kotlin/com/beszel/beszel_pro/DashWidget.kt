@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -56,6 +57,24 @@ object DashPrefs {
         (p(c).getString("shortcuts_$id", DEFAULT_SHORTCUTS) ?: DEFAULT_SHORTCUTS)
             .split(",").filter { it in SHORTCUTS }.take(4)
 
+    class Style(val scale: Float, val costF: Float, val cards: Int, val calm: Boolean)
+
+    /** size 0/1/2 = small/normal/large, cards 0/1/2 = off/light/dark, calm = green numbers turn grey. */
+    fun sizeIndex(c: Context, id: Int): Int = p(c).getInt("size_$id", 1).coerceIn(0, 2)
+    fun cardsIndex(c: Context, id: Int): Int = p(c).getInt("cards_$id", 2).coerceIn(0, 2)
+    fun calm(c: Context, id: Int): Boolean = p(c).getBoolean("calm_$id", true)
+
+    fun style(c: Context, id: Int): Style {
+        val size = sizeIndex(c, id)
+        val scale = floatArrayOf(0.85f, 0.92f, 1.05f)[size]
+        val costF = floatArrayOf(0.92f, 1.0f, 1.14f)[size]
+        return Style(scale, costF, cardsIndex(c, id), calm(c, id))
+    }
+
+    fun saveStyle(c: Context, id: Int, size: Int, cards: Int, calm: Boolean) {
+        p(c).edit().putInt("size_$id", size).putInt("cards_$id", cards).putBoolean("calm_$id", calm).apply()
+    }
+
     fun save(c: Context, id: Int, blocks: List<String>, linksSource: String, shortcuts: List<String>) {
         p(c).edit()
             .putString("blocks_$id", blocks.joinToString(","))
@@ -70,6 +89,9 @@ object DashPrefs {
             e.remove("blocks_$id")
             e.remove("links_$id")
             e.remove("shortcuts_$id")
+            e.remove("size_$id")
+            e.remove("cards_$id")
+            e.remove("calm_$id")
         }
         e.apply()
     }
@@ -217,6 +239,8 @@ class DashWidgetProvider : HubWidgetProvider() {
 
     private class Plan(val type: String, var rows: Int, val minRows: Int, val maxRows: Int)
 
+    private class Planned(val plans: List<Plan>, val leftover: Int)
+
     companion object {
         const val ACTION_REFRESH = "nl.ourhaven.monitor.DASH_REFRESH"
 
@@ -296,18 +320,18 @@ class DashWidgetProvider : HubWidgetProvider() {
         }
 
         // Heights in dp (rough, used to decide how many rows fit).
-        private fun cost(type: String, rows: Int): Int = when (type) {
-            "servers" -> 22 + 14 + 19 * rows + 6
-            "attention" -> 20 + 16 * rows + 6
+        private fun cost(type: String, rows: Int, cf: Float): Int = when (type) {
+            "servers" -> ((22 + 14 + 19 * rows) * cf).toInt() + 6
+            "attention" -> ((20 + 16 * rows) * cf).toInt() + 6
             "links" -> 58 * rows + 6
-            "temp", "backups" -> 20 + 17 * rows + 6
-            "kuma" -> 20 + 16 * rows + 6
+            "temp", "backups" -> ((20 + 17 * rows) * cf).toInt() + 6
+            "kuma" -> ((20 + 16 * rows) * cf).toInt() + 6
             "network" -> 26
             "shortcuts" -> 42
             else -> 0
         }
 
-        private fun plan(c: Context, id: Int, blocks: List<String>, data: Data, availableDp: Int): List<Plan> {
+        private fun plan(c: Context, id: Int, blocks: List<String>, data: Data, availableDp: Int, st: DashPrefs.Style): Planned {
             val plans = ArrayList<Plan>()
             for (b in blocks) {
                 val p = when (b) {
@@ -339,8 +363,9 @@ class DashWidgetProvider : HubWidgetProvider() {
             }
             fun total(): Int {
                 var t = 0
-                for (p in plans) t += cost(p.type, p.rows)
-                if (plans.size > 1) t += 11 * (plans.size - 1)
+                for (p in plans) t += cost(p.type, p.rows, st.costF)
+                if (plans.size > 1) t += (if (st.cards > 0) 6 else 11) * (plans.size - 1)
+                if (st.cards > 0) t += 16 * plans.size
                 return t
             }
             // Too small for everything: drop blocks from the bottom.
@@ -353,7 +378,7 @@ class DashWidgetProvider : HubWidgetProvider() {
                 grew = false
                 for (p in plans) {
                     if (p.rows < p.maxRows) {
-                        val delta = cost(p.type, p.rows + 1) - cost(p.type, p.rows)
+                        val delta = cost(p.type, p.rows + 1, st.costF) - cost(p.type, p.rows, st.costF)
                         if (used + delta <= availableDp) {
                             p.rows++
                             used += delta
@@ -362,7 +387,22 @@ class DashWidgetProvider : HubWidgetProvider() {
                     }
                 }
             }
-            return plans
+            return Planned(plans, (availableDp - used).coerceAtLeast(0))
+        }
+
+        private val SP = android.util.TypedValue.COMPLEX_UNIT_SP
+        private val CALM = Color.parseColor("#AEB6C2")
+
+        /** Calm mode: normal (green) numbers become grey; only orange and red stand out. */
+        private fun calm(color: Int, st: DashPrefs.Style): Int =
+            if (st.calm && color == WidgetDraw.COLOR_OK) CALM else color
+
+        private fun size(v: RemoteViews, id: Int, base: Float, st: DashPrefs.Style) {
+            v.setTextViewTextSize(id, SP, base * st.scale)
+        }
+
+        private fun size(v: RemoteViews, ids: IntArray, base: Float, st: DashPrefs.Style) {
+            for (i in ids) v.setTextViewTextSize(i, SP, base * st.scale)
         }
 
         fun draw(context: Context, manager: AppWidgetManager, id: Int, data: Data) {
@@ -435,28 +475,56 @@ class DashWidgetProvider : HubWidgetProvider() {
             val options = manager.getAppWidgetOptions(id)
             val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 250)
             val available = minHeight - 24
-            val plans = plan(context, id, blocks, data, available)
+            val st = DashPrefs.style(context, id)
+            val planned = plan(context, id, blocks, data, available, st)
+            val plans = planned.plans
+            val density = context.resources.displayMetrics.density
+            val pad = if (st.cards > 0) (8 * density).toInt() else 0
+            // Spare room goes to the links block (or the last block): its card grows and the content is centred.
+            val fillIndex = if (st.cards > 0 && planned.leftover >= 20) {
+                val li = plans.indexOfFirst { it.type == "links" }
+                if (li >= 0) li else plans.size - 1
+            } else -1
 
             for ((index, p) in plans.withIndex()) {
-                if (index > 0) views.addView(R.id.dash_container, RemoteViews(pkg, R.layout.blk_divider))
+                if (index > 0) {
+                    views.addView(
+                        R.id.dash_container,
+                        RemoteViews(pkg, if (st.cards > 0) R.layout.blk_gap else R.layout.blk_divider)
+                    )
+                }
                 val child = when (p.type) {
-                    "servers" -> serversBlock(context, id, data, p.rows)
-                    "attention" -> attentionBlock(context, id, data, p.rows)
-                    "links" -> linksBlock(context, id, p.rows)
-                    "temp" -> tempBlock(context, data, p.rows)
-                    "backups" -> backupsBlock(context, data, p.rows)
-                    "kuma" -> kumaBlock(context, id, data, p.rows)
-                    "network" -> networkBlock(context, id, data)
-                    "shortcuts" -> shortcutsBlock(context, id)
+                    "servers" -> serversBlock(context, id, data, p.rows, st)
+                    "attention" -> attentionBlock(context, id, data, p.rows, st)
+                    "links" -> linksBlock(context, id, p.rows, st)
+                    "temp" -> tempBlock(context, data, p.rows, st)
+                    "backups" -> backupsBlock(context, data, p.rows, st)
+                    "kuma" -> kumaBlock(context, id, data, p.rows, st)
+                    "network" -> networkBlock(context, id, data, st)
+                    "shortcuts" -> shortcutsBlock(context, id, st)
                     else -> null
                 }
-                if (child != null) views.addView(R.id.dash_container, child)
+                if (child != null) {
+                    val card = RemoteViews(pkg, if (index == fillIndex) R.layout.blk_card_fill else R.layout.blk_card)
+                    card.setViewPadding(R.id.dash_card, pad, pad, pad, pad)
+                    if (st.cards > 0) {
+                        card.setInt(
+                            R.id.dash_card,
+                            "setBackgroundResource",
+                            if (st.cards == 1) R.drawable.dash_card_light else R.drawable.dash_card_dark
+                        )
+                    }
+                    card.addView(R.id.dash_card, child)
+                    views.addView(R.id.dash_container, card)
+                }
             }
             manager.updateAppWidget(id, views)
         }
 
-        private fun serversBlock(context: Context, id: Int, data: Data, rows: Int): RemoteViews {
+        private fun serversBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_servers)
+            size(v, R.id.srv_title, 15f, st)
+            size(v, R.id.srv_time, 12f, st)
             val all = data.systems
             val up = all.count { it.status == "up" }
             val countColor = when {
@@ -490,21 +558,28 @@ class DashWidgetProvider : HubWidgetProvider() {
                     else -> WidgetDraw.COLOR_MUTED
                 }
                 v.setTextColor(SDOT[i], dot)
+                size(v, SNAME[i], 13f, st)
+                size(v, SCPU[i], 13f, st)
+                size(v, SMEM[i], 13f, st)
+                size(v, SDISK[i], 13f, st)
                 v.setTextViewText(SNAME[i], s.name)
                 val down = s.status == "down"
                 v.setTextViewText(SCPU[i], if (down) "–" else percent(s.cpu))
                 v.setTextViewText(SMEM[i], if (down) "–" else percent(s.mem))
                 v.setTextViewText(SDISK[i], if (down) "–" else percent(s.disk))
-                v.setTextColor(SCPU[i], if (down) WidgetDraw.COLOR_MUTED else WidgetDraw.usageColor(s.cpu))
-                v.setTextColor(SMEM[i], if (down) WidgetDraw.COLOR_MUTED else WidgetDraw.usageColor(s.mem))
-                v.setTextColor(SDISK[i], if (down) WidgetDraw.COLOR_MUTED else WidgetDraw.usageColor(s.disk))
+                v.setTextColor(SCPU[i], if (down) WidgetDraw.COLOR_MUTED else calm(WidgetDraw.usageColor(s.cpu), st))
+                v.setTextColor(SMEM[i], if (down) WidgetDraw.COLOR_MUTED else calm(WidgetDraw.usageColor(s.mem), st))
+                v.setTextColor(SDISK[i], if (down) WidgetDraw.COLOR_MUTED else calm(WidgetDraw.usageColor(s.disk), st))
                 v.setOnClickPendingIntent(SROW[i], appIntent(context, id * 1000 + 100 + i, null, s.id))
             }
             return v
         }
 
-        private fun attentionBlock(context: Context, id: Int, data: Data, rows: Int): RemoteViews {
+        private fun attentionBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_attention)
+            size(v, R.id.dat_title, 13f, st)
+            size(v, R.id.dat_status, 13f, st)
+            size(v, DAL, 12f, st)
             val lines = data.attention?.lines ?: emptyList()
             if (lines.isEmpty()) {
                 v.setTextViewText(R.id.dat_status, colored("✓ Alles in orde", WidgetDraw.COLOR_OK))
@@ -530,8 +605,9 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun linksBlock(context: Context, id: Int, rows: Int): RemoteViews {
+        private fun linksBlock(context: Context, id: Int, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_links)
+            size(v, DLTXT, 10f, st)
             val chosen = chosenLinks(context, id)
             val shown = chosen.take(rows * 4)
             if (chosen.isEmpty()) {
@@ -559,8 +635,11 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun tempBlock(context: Context, data: Data, rows: Int): RemoteViews {
+        private fun tempBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_temp)
+            size(v, R.id.tmp_title, 13f, st)
+            size(v, TNAME, 12f, st)
+            size(v, TVAL, 12f, st)
             val list = data.systems.filter { it.temp != null && it.status != "down" }.sortedByDescending { it.temp }
             if (list.isEmpty()) {
                 v.setTextViewText(R.id.tmp_title, "Temperatuur  –")
@@ -573,14 +652,17 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setViewVisibility(TROW[i], View.VISIBLE)
                     v.setTextViewText(TNAME[i], s.name)
                     v.setTextViewText(TVAL[i], "${s.temp!!.toInt()} °C")
-                    v.setTextColor(TVAL[i], WidgetDraw.tempColor(s.temp))
+                    v.setTextColor(TVAL[i], calm(WidgetDraw.tempColor(s.temp), st))
                 }
             }
             return v
         }
 
-        private fun backupsBlock(context: Context, data: Data, rows: Int): RemoteViews {
+        private fun backupsBlock(context: Context, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_backups)
+            size(v, R.id.bak_title, 13f, st)
+            size(v, BNAME, 12f, st)
+            size(v, BVAL, 12f, st)
             val list = data.backups.sortedByDescending { it.bad }
             if (list.isEmpty()) {
                 v.setTextViewText(R.id.bak_title, "Backups  geen gegevens")
@@ -594,14 +676,17 @@ class DashWidgetProvider : HubWidgetProvider() {
                     v.setTextViewText(BNAME[i], b.name)
                     val text = if (b.hours >= 0) formatAge(b.hours) else b.note
                     v.setTextViewText(BVAL[i], text)
-                    v.setTextColor(BVAL[i], if (b.bad) WidgetDraw.COLOR_BAD else WidgetDraw.COLOR_OK)
+                    v.setTextColor(BVAL[i], if (b.bad) WidgetDraw.COLOR_BAD else calm(WidgetDraw.COLOR_OK, st))
                 }
             }
             return v
         }
 
-        private fun kumaBlock(context: Context, id: Int, data: Data, rows: Int): RemoteViews {
+        private fun kumaBlock(context: Context, id: Int, data: Data, rows: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_kuma)
+            size(v, R.id.kum_title, 13f, st)
+            size(v, R.id.kum_summary, 13f, st)
+            size(v, KNAME, 12f, st)
             val k = data.kuma
             if (k == null) {
                 v.setTextViewText(R.id.kum_summary, colored("niet bereikbaar", WidgetDraw.COLOR_MUTED))
@@ -626,16 +711,19 @@ class DashWidgetProvider : HubWidgetProvider() {
             return v
         }
 
-        private fun networkBlock(context: Context, id: Int, data: Data): RemoteViews {
+        private fun networkBlock(context: Context, id: Int, data: Data, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_network)
+            size(v, R.id.net_title, 13f, st)
+            size(v, R.id.net_value, 13f, st)
             val total = data.systems.filter { it.status == "up" }.sumOf { it.bw ?: 0.0 }
             v.setTextViewText(R.id.net_value, formatRate(total))
             v.setOnClickPendingIntent(R.id.net_block, appIntent(context, id * 1000 + 992, null, null))
             return v
         }
 
-        private fun shortcutsBlock(context: Context, id: Int): RemoteViews {
+        private fun shortcutsBlock(context: Context, id: Int, st: DashPrefs.Style): RemoteViews {
             val v = RemoteViews(context.packageName, R.layout.blk_shortcuts)
+            size(v, SC, 12f, st)
             val keys = DashPrefs.shortcuts(context, id)
             for (i in 0 until 4) {
                 val key = keys.getOrNull(i)

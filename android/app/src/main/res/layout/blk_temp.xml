@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:id="@+id/tmp_block">
 <TextView android:id="@+id/tmp_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:text="Temperatuur" android:paddingBottom="3dp" />
-<LinearLayout android:id="@+id/tmprow0" android:layout_width="match_parent" android:layout_height="17dp" android:gravity="center_vertical" android:orientation="horizontal">
+<LinearLayout android:id="@+id/tmprow0" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="center_vertical" android:orientation="horizontal">
 <TextView android:id="@+id/tmpname0" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp" />
 <TextView android:id="@+id/tmpval0" android:layout_width="60dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/tmprow1" android:layout_width="match_parent" android:layout_height="17dp" android:gravity="center_vertical" android:orientation="horizontal">
+<LinearLayout android:id="@+id/tmprow1" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="center_vertical" android:orientation="horizontal">
 <TextView android:id="@+id/tmpname1" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp" />
 <TextView android:id="@+id/tmpval1" android:layout_width="60dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/tmprow2" android:layout_width="match_parent" android:layout_height="17dp" android:gravity="center_vertical" android:orientation="horizontal">
+<LinearLayout android:id="@+id/tmprow2" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="center_vertical" android:orientation="horizontal">
 <TextView android:id="@+id/tmpname2" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp" />
 <TextView android:id="@+id/tmpval2" android:layout_width="60dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
 </LinearLayout>
-<LinearLayout android:id="@+id/tmprow3" android:layout_width="match_parent" android:layout_height="17dp" android:gravity="center_vertical" android:orientation="horizontal">
+<LinearLayout android:id="@+id/tmprow3" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="2dp" android:paddingBottom="2dp" android:gravity="center_vertical" android:orientation="horizontal">
 <TextView android:id="@+id/tmpname3" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="12sp" />
 <TextView android:id="@+id/tmpval3" android:layout_width="60dp" android:layout_height="wrap_content" android:gravity="end" android:singleLine="true" android:ellipsize="end" android:textColor="#9AA4B2" android:textSize="12sp" />
 </LinearLayout>
