@@ -327,7 +327,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     child: ActionChip(
                       avatar: const Icon(Icons.system_update_alt, size: 18),
                       label: Text(tr('term_updates')),
-                      onPressed: () => _prepare('sudo apt update && sudo apt upgrade'),
+                      onPressed: () => _prepare(widget.user == 'root' ? 'apt update && apt upgrade' : 'sudo apt update && sudo apt upgrade'),
                     ),
                   ),
                   Padding(
@@ -335,7 +335,7 @@ class _TerminalScreenState extends State<TerminalScreen> {
                     child: ActionChip(
                       avatar: const Icon(Icons.restart_alt, size: 18),
                       label: Text(tr('term_reboot')),
-                      onPressed: () => _prepare('sudo reboot'),
+                      onPressed: () => _prepare(widget.user == 'root' ? 'reboot' : 'sudo reboot'),
                     ),
                   ),
                   Padding(
