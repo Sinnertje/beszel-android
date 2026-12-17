@@ -88,6 +88,10 @@ class _DashboardScreenState extends State<DashboardScreen>
   Map<String, List<double>> _cumulativeTraffic = {}; // systemId -> [sent, recv]
   bool _isLoading = true;
   bool _isOffline = false;
+
+  /// Number of background refreshes in a row that failed (hub not reachable).
+  int _pollFails = 0;
+  bool get _hubDown => _pollFails >= 2;
   String? _error;
   SortOption _currentSort = SortOption.name;
   StatusFilter _statusFilter = StatusFilter.all;
@@ -250,11 +254,14 @@ class _DashboardScreenState extends State<DashboardScreen>
         for (final s in newSystems) {
           _checkAlerts(s);
         }
+        _pollFails = 0;
         _systems = newSystems;
         _sortSystems();
       });
       _fetchActiveHubAlerts();
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => _pollFails++);
+    }
   }
 
   Future<void> _fetchSystems({bool retried = false}) async {
@@ -269,6 +276,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       final systems = await _api.fetchSystems();
       if (!mounted) return;
       setState(() {
+        _pollFails = 0;
         _systems = systems;
         _sortSystems();
         for (final s in _systems) {
@@ -296,6 +304,7 @@ class _DashboardScreenState extends State<DashboardScreen>
       setState(() {
         if (e is ClientException && e.statusCode == 0) {
           _isOffline = true;
+          _pollFails = 2;
         } else {
           _error = '${tr('failed_load_systems')}\n$e';
         }
@@ -515,7 +524,46 @@ class _DashboardScreenState extends State<DashboardScreen>
             icon: const Icon(Icons.refresh),
             label: Text(tr('refresh')),
           ),
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: _openVpn,
+            icon: const Icon(Icons.vpn_lock),
+            label: Text(tr('open_vpn')),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// Opens the WireGuard app (to switch the VPN on when not at home).
+  Future<void> _openVpn() async {
+    final ok = await NativeBridge.openApp('com.wireguard.android');
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('vpn_not_found'))),
+      );
+    }
+  }
+
+  Widget _awayBanner() {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(Icons.wifi_off, size: 20, color: scheme.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                tr('away_banner'),
+                style: TextStyle(color: scheme.onSecondaryContainer, fontSize: 13),
+              ),
+            ),
+            TextButton(onPressed: _openVpn, child: Text(tr('open_vpn'))),
+          ],
+        ),
       ),
     );
   }
@@ -857,7 +905,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: _buildAppBar(),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          if (_hubDown && !_isOffline) _awayBanner(),
+          Expanded(child: _buildBody()),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _selectTab,

@@ -199,5 +199,7 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
         </intent>
+        <!-- Open the WireGuard app from the "not at home" banner. -->
+        <package android:name="com.wireguard.android"/>
     </queries>
 </manifest>

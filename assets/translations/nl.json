@@ -519,5 +519,8 @@
   "snap_busy_rollback": "Snapshot terugzetten…",
   "snap_rolled_back": "Teruggezet naar {}",
   "snap_failed": "Het lukte niet: {}",
-  "snap_auth_reason": "Bevestig de snapshot-actie"
+  "snap_auth_reason": "Bevestig de snapshot-actie",
+  "away_banner": "Hub niet bereikbaar. Ben je niet thuis? Zet dan de VPN aan.",
+  "open_vpn": "VPN openen",
+  "vpn_not_found": "WireGuard is niet gevonden op deze telefoon"
 }

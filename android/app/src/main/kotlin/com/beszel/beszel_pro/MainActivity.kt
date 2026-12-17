@@ -108,6 +108,21 @@ class MainActivity : FlutterFragmentActivity() {
                             runOnUiThread { result.success(json) }
                         }.start()
                     }
+                    "openApp" -> {
+                        val pkg = call.argument<String>("package") ?: ""
+                        val launch = try {
+                            packageManager.getLaunchIntentForPackage(pkg)
+                        } catch (_: Throwable) {
+                            null
+                        }
+                        if (launch != null) {
+                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(launch)
+                            result.success(true)
+                        } else {
+                            result.success(false)
+                        }
+                    }
                     "updateLinkWidgets" -> {
                         LinksWidgetProvider.updateAll(applicationContext)
                         result.success(true)

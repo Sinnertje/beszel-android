@@ -519,5 +519,8 @@
   "snap_busy_rollback": "Restoring snapshot…",
   "snap_rolled_back": "Restored to {}",
   "snap_failed": "Did not work: {}",
-  "snap_auth_reason": "Confirm the snapshot action"
+  "snap_auth_reason": "Confirm the snapshot action",
+  "away_banner": "Hub not reachable. Not at home? Turn the VPN on.",
+  "open_vpn": "Open VPN",
+  "vpn_not_found": "WireGuard was not found on this phone"
 }

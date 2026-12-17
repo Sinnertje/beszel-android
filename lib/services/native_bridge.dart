@@ -11,6 +11,15 @@ class NativeBridge {
     } catch (_) {}
   }
 
+  /// Opens another app by package name. False when it is not installed.
+  static Future<bool> openApp(String package) async {
+    try {
+      return (await _channel.invokeMethod<bool>('openApp', {'package': package})) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Redraws the links widgets (after the links changed).
   static Future<void> updateLinkWidgets() async {
     try {
