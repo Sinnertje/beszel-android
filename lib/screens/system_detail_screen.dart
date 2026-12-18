@@ -43,7 +43,10 @@ enum _Tab {
 class SystemDetailScreen extends StatefulWidget {
   final System system;
 
-  const SystemDetailScreen({super.key, required this.system});
+  /// Name of the tab to open first (cpu, memory, disk, network, sensors, gpu).
+  final String? initialTab;
+
+  const SystemDetailScreen({super.key, required this.system, this.initialTab});
 
   @override
   State<SystemDetailScreen> createState() => _SystemDetailScreenState();
@@ -53,6 +56,14 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   static const _rangePrefKey = 'chart_range';
 
   final _api = BeszelApi();
+
+  String? _startTab;
+  TabController? _tabCtl;
+
+  void _goTab(_Tab t) {
+    final i = _tabs.indexOf(t);
+    if (i >= 0) _tabCtl?.animateTo(i);
+  }
 
   late System _system = widget.system;
   SystemDetails? _details;
@@ -80,6 +91,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _startTab = widget.initialTab;
     _loadSnooze();
     _init();
   }
@@ -490,12 +502,19 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
       );
     }
     final tabs = _tabs;
+    final startIndex = _startTab == null
+        ? 0
+        : tabs.indexWhere((t) => t.name == _startTab).clamp(0, tabs.length - 1).toInt();
+    // Only the first build jumps to the requested tab.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startTab = null);
     return DefaultTabController(
       key: ValueKey(tabs.map((t) => t.name).join(',')),
       length: tabs.length,
+      initialIndex: startIndex,
       child: Builder(
         builder: (context) {
           final controller = DefaultTabController.of(context);
+          _tabCtl = controller;
           return Scaffold(
             appBar: AppBar(
               titleSpacing: 0,
@@ -874,6 +893,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
                     color: usageColor(s.cpuPercent),
                     size: 84,
                     strokeWidth: 8,
+                    onTap: () => _goTab(_Tab.cpu),
                   ),
                   null,
                 ),
@@ -884,6 +904,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
                     color: usageColor(s.memoryPercent),
                     size: 84,
                     strokeWidth: 8,
+                    onTap: () => _goTab(_Tab.memory),
                   ),
                   latest != null && latest.memTotal > 0
                       ? '${formatGB(latest.memUsed)} / ${formatGB(latest.memTotal)}'
@@ -896,6 +917,7 @@ class _SystemDetailScreenState extends State<SystemDetailScreen> {
                     color: usageColor(s.diskPercent),
                     size: 84,
                     strokeWidth: 8,
+                    onTap: () => _goTab(_Tab.disk),
                   ),
                   latest != null && latest.diskTotal > 0
                       ? '${formatGB(latest.diskUsed)} / ${formatGB(latest.diskTotal)}'

@@ -14,6 +14,9 @@ class RingGauge extends StatelessWidget {
   /// Text in the middle; defaults to the rounded percentage.
   final String? centerText;
 
+  /// Optional tap action (for example: open the matching tab).
+  final VoidCallback? onTap;
+
   const RingGauge({
     super.key,
     required this.percent,
@@ -22,13 +25,14 @@ class RingGauge extends StatelessWidget {
     this.size = 58,
     this.strokeWidth = 6,
     this.centerText,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final p = percent.isNaN ? 0.0 : math.min(100.0, math.max(0.0, percent));
-    return Column(
+    final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
@@ -58,6 +62,12 @@ class RingGauge extends StatelessWidget {
           style: TextStyle(fontSize: 11, color: scheme.outline),
         ),
       ],
+    );
+    if (onTap == null) return body;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.all(4), child: body),
     );
   }
 }

@@ -141,6 +141,14 @@ class ServerCard extends StatelessWidget {
 
   const ServerCard({super.key, required this.system});
 
+  void open(BuildContext context, [String? tab]) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SystemDetailScreen(system: system, initialTab: tab),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = system;
@@ -157,9 +165,7 @@ class ServerCard extends StatelessWidget {
         elevation: 0,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => SystemDetailScreen(system: s)),
-          ),
+          onTap: () => open(context),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -231,22 +237,26 @@ class ServerCard extends StatelessWidget {
                         percent: s.cpuPercent,
                         label: tr('cpu'),
                         color: usageColor(s.cpuPercent),
+                        onTap: () => open(context, 'cpu'),
                       ),
                       RingGauge(
                         percent: s.memoryPercent,
                         label: tr('ram'),
                         color: usageColor(s.memoryPercent),
+                        onTap: () => open(context, 'memory'),
                       ),
                       RingGauge(
                         percent: s.diskPercent,
                         label: tr('disk'),
                         color: usageColor(s.diskPercent),
+                        onTap: () => open(context, 'disk'),
                       ),
                       if (gpu != null)
                         RingGauge(
                           percent: gpu,
                           label: 'GPU',
                           color: usageColor(gpu),
+                          onTap: () => open(context, 'gpu'),
                         ),
                       if (temp != null)
                         RingGauge(
@@ -254,6 +264,7 @@ class ServerCard extends StatelessWidget {
                           centerText: '${temp.round()}°',
                           label: tr('temp_short'),
                           color: tempColor(temp),
+                          onTap: () => open(context, 'sensors'),
                         ),
                     ],
                   ),
@@ -267,11 +278,13 @@ class ServerCard extends StatelessWidget {
                           context,
                           Icons.speed,
                           la.map((v) => v.toStringAsFixed(2)).join(' '),
+                          onTap: () => open(context, 'cpu'),
                         ),
                       _mini(
                         context,
                         Icons.network_check,
                         formatBytesRate(s.bandwidth),
+                        onTap: () => open(context, 'network'),
                       ),
                       _mini(context, Icons.schedule, formatUptime(s.uptime)),
                     ],
@@ -285,15 +298,26 @@ class ServerCard extends StatelessWidget {
     );
   }
 
-  Widget _mini(BuildContext context, IconData icon, String text) {
+  Widget _mini(
+    BuildContext context,
+    IconData icon,
+    String text, {
+    VoidCallback? onTap,
+  }) {
     final color = Theme.of(context).colorScheme.outline;
-    return Row(
+    final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 4),
         Text(text, style: const TextStyle(fontSize: 12)),
       ],
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: row),
     );
   }
 }
