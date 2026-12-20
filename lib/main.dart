@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:beszel_pro/providers/app_provider.dart';
 import 'package:beszel_pro/screens/dashboard_screen.dart';
 import 'package:beszel_pro/screens/login_screen.dart';

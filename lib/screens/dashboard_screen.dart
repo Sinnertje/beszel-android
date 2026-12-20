@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:async';
 
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';

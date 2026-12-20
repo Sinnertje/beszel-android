@@ -530,5 +530,19 @@
   "term_copied": "Gekopieerd",
   "term_done": "Klaar",
   "term_select_hint": "Houd een woord ingedrukt en sleep de handvatten. Tik daarna bovenaan op Kopieer selectie.",
-  "term_copy_selection": "Kopieer selectie"
+  "term_copy_selection": "Kopieer selectie",
+  "update_title": "Op updates controleren",
+  "update_current": "Geïnstalleerde build",
+  "update_latest": "Nieuwste build",
+  "update_checking": "Bezig met controleren...",
+  "update_uptodate": "Je hebt de nieuwste versie.",
+  "update_available": "Er is een nieuwere build.",
+  "update_download": "Downloaden en installeren",
+  "update_downloading": "Bezig met downloaden...",
+  "update_install_again": "Opnieuw installeren",
+  "update_need_permission": "Zet in het scherm dat opende \"installeren toestaan\" aan voor Haven Monitor, ga terug en tik op Opnieuw installeren.",
+  "update_failed": "De update kon niet worden gestart.",
+  "update_check_again": "Opnieuw controleren",
+  "update_nothing": "Geen release gevonden.",
+  "update_hint": "Je instellingen en inlog blijven behouden bij een update."
 }

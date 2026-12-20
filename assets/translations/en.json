@@ -530,5 +530,19 @@
   "term_copied": "Copied",
   "term_done": "Done",
   "term_select_hint": "Press and hold a word and drag the handles. Then tap Copy selection at the top.",
-  "term_copy_selection": "Copy selection"
+  "term_copy_selection": "Copy selection",
+  "update_title": "Check for updates",
+  "update_current": "Installed build",
+  "update_latest": "Newest build",
+  "update_checking": "Checking...",
+  "update_uptodate": "You have the newest version.",
+  "update_available": "A newer build is available.",
+  "update_download": "Download and install",
+  "update_downloading": "Downloading...",
+  "update_install_again": "Install again",
+  "update_need_permission": "Allow installing apps for Haven Monitor in the screen that opened, go back and tap Install again.",
+  "update_failed": "The update could not be started.",
+  "update_check_again": "Check again",
+  "update_nothing": "No release found.",
+  "update_hint": "Your settings and login stay when you update."
 }

@@ -20,6 +20,34 @@ class NativeBridge {
     }
   }
 
+  /// Build number of the installed app (0 when unknown).
+  static Future<int> getVersionCode() async {
+    try {
+      return await _channel.invokeMethod<int>('getVersionCode') ?? 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// Main CPU type of the phone, for example arm64-v8a.
+  static Future<String> getAbi() async {
+    try {
+      return await _channel.invokeMethod<String>('getAbi') ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Opens the installer for a downloaded APK. Returns started,
+  /// needs_permission (Android asks to allow installing) or failed.
+  static Future<String> installApk(String path) async {
+    try {
+      return await _channel.invokeMethod<String>('installApk', {'path': path}) ?? 'failed';
+    } catch (_) {
+      return 'failed';
+    }
+  }
+
   /// Redraws the links widgets (after the links changed).
   static Future<void> updateLinkWidgets() async {
     try {

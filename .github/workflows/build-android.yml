@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          (flutter build apk --release --split-per-abi && flutter build apk --release) 2>&1 | tee build.log
+          (flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} && flutter build apk --release --build-number=${{ github.run_number }}) 2>&1 | tee build.log
 
       - name: Show build errors
         if: failure()

@@ -133,6 +133,43 @@ class MainActivity : FlutterFragmentActivity() {
                             result.success(false)
                         }
                     }
+                    "getVersionCode" -> {
+                        val code = try {
+                            val info = packageManager.getPackageInfo(packageName, 0)
+                            if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                        } catch (_: Throwable) {
+                            0L
+                        }
+                        result.success(code.toInt())
+                    }
+                    "getAbi" -> {
+                        result.success(android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "")
+                    }
+                    "installApk" -> {
+                        val path = call.argument<String>("path") ?: ""
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+                                val settings = Intent(
+                                    android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:$packageName")
+                                )
+                                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(settings)
+                                result.success("needs_permission")
+                            } else {
+                                val uri = androidx.core.content.FileProvider.getUriForFile(
+                                    this, "$packageName.files", java.io.File(path)
+                                )
+                                val install = Intent(Intent.ACTION_VIEW)
+                                install.setDataAndType(uri, "application/vnd.android.package-archive")
+                                install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                                startActivity(install)
+                                result.success("started")
+                            }
+                        } catch (_: Throwable) {
+                            result.success("failed")
+                        }
+                    }
                     "updateLinkWidgets" -> {
                         LinksWidgetProvider.updateAll(applicationContext)
                         result.success(true)
