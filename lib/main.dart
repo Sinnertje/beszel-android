@@ -190,6 +190,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
       // Check Auth Status
       if (PocketBaseService().pb.authStore.isValid) {
+        // Keep the session alive: renew the token (in the background).
+        unawaited(PocketBaseService().refreshAuth(force: true));
         final isPinSet = await PinService().isPinSet();
         if (isPinSet) {
           if (mounted) {

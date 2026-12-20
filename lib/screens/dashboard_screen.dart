@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:async';
 
 import 'package:beszel_pro/models/records.dart';
 import 'package:beszel_pro/models/system.dart';
@@ -284,6 +285,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _fetchSystems({bool retried = false}) async {
+    unawaited(PocketBaseService().refreshAuth());
     if (mounted) {
       setState(() {
         _isOffline = false;

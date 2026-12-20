@@ -157,6 +157,30 @@ class PocketBaseService {
     installTrustedCertificates(certs);
   }
 
+  /// Renews the login token so the session keeps sliding forward while the app
+  /// is used (otherwise the token runs out after a fixed time and the app logs
+  /// out). Runs at most once per [_refreshEvery]; failures are ignored.
+  static const _refreshEvery = Duration(hours: 6);
+  bool _refreshing = false;
+
+  Future<void> refreshAuth({bool force = false}) async {
+    final p = _pb;
+    if (p == null || !p.authStore.isValid || _refreshing) return;
+    _refreshing = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final last = prefs.getInt('auth_refreshed_at') ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (!force && now - last < _refreshEvery.inMilliseconds) return;
+      await p.collection('users').authRefresh().timeout(const Duration(seconds: 10));
+      await prefs.setInt('auth_refreshed_at', now);
+    } catch (e) {
+      debugPrint('Auth refresh failed: $e');
+    } finally {
+      _refreshing = false;
+    }
+  }
+
   /// Signs out, drops realtime subscriptions and forgets the server.
   Future<void> logout() async {
     final pb = _pb;
