@@ -544,5 +544,20 @@
   "update_failed": "De update kon niet worden gestart.",
   "update_check_again": "Opnieuw controleren",
   "update_nothing": "Geen release gevonden.",
-  "update_hint": "Je instellingen en inlog blijven behouden bij een update."
+  "update_hint": "Je instellingen en inlog blijven behouden bij een update.",
+  "power_reboot": "Server herstarten",
+  "power_shutdown": "Server uitschakelen",
+  "power_reboot_q": "{} herstarten?",
+  "power_shutdown_q": "{} uitschakelen?",
+  "power_reboot_body": "De server wordt via SSH herstart. Hij is een minuut of twee offline.",
+  "power_shutdown_body": "De server gaat uit en blijft uit tot je zelf op de aan-knop drukt.",
+  "power_proxmox_warn": "Dit is een Proxmox-server: alle virtuele machines en containers erop gaan ook uit.",
+  "power_do_reboot": "Herstarten",
+  "power_do_shutdown": "Uitschakelen",
+  "power_auth_reason": "Bevestig om de server te herstarten of uit te schakelen",
+  "power_busy": "Commando wordt verstuurd...",
+  "power_reboot_ok": "Herstart verstuurd naar {}",
+  "power_shutdown_ok": "Uitschakelen verstuurd naar {}",
+  "power_nosudo": "Deze gebruiker heeft een wachtwoord nodig voor sudo. Gebruik de tab Terminal.",
+  "power_failed": "Het is niet gelukt: {}"
 }

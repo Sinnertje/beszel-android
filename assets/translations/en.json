@@ -544,5 +544,20 @@
   "update_failed": "The update could not be started.",
   "update_check_again": "Check again",
   "update_nothing": "No release found.",
-  "update_hint": "Your settings and login stay when you update."
+  "update_hint": "Your settings and login stay when you update.",
+  "power_reboot": "Restart server",
+  "power_shutdown": "Shut down server",
+  "power_reboot_q": "Restart {}?",
+  "power_shutdown_q": "Shut down {}?",
+  "power_reboot_body": "The server restarts over SSH. It is offline for a minute or two.",
+  "power_shutdown_body": "The server turns off and stays off until you press its power button.",
+  "power_proxmox_warn": "This is a Proxmox server: all virtual machines and containers on it stop as well.",
+  "power_do_reboot": "Restart",
+  "power_do_shutdown": "Shut down",
+  "power_auth_reason": "Confirm to restart or shut down the server",
+  "power_busy": "Sending the command...",
+  "power_reboot_ok": "Restart sent to {}",
+  "power_shutdown_ok": "Shutdown sent to {}",
+  "power_nosudo": "This user needs a password for sudo. Use the Terminal tab instead.",
+  "power_failed": "It did not work: {}"
 }

@@ -1,6 +1,7 @@
 import 'package:beszel_pro/models/system.dart';
 import 'package:beszel_pro/screens/system_detail_screen.dart';
 import 'package:beszel_pro/services/favorites_service.dart';
+import 'package:beszel_pro/services/power_actions.dart';
 import 'package:beszel_pro/utils/format.dart';
 import 'package:beszel_pro/widgets/common.dart';
 import 'package:beszel_pro/widgets/ring_gauge.dart';
@@ -166,6 +167,7 @@ class ServerCard extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => open(context),
+          onLongPress: () => PowerActions.show(context, system),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
