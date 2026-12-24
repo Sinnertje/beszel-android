@@ -42,7 +42,9 @@ class _UpdateScreenState extends State<UpdateScreen> {
       _info = null;
     });
     try {
-      _current = await NativeBridge.getVersionCode();
+      // With one APK per CPU type Flutter adds 1000/2000/4000 to the build number.
+      final code = await NativeBridge.getVersionCode();
+      _current = code >= 1000 ? code % 1000 : code;
       final r = await http
           .get(
             Uri.parse('https://api.github.com/repos/$_repo/releases?per_page=20'),
